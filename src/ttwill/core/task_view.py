@@ -64,7 +64,7 @@ def task_view(task: dict) -> dict:
         返回值与完整任务隔离，不能用于恢复。
     """
     fields = ("id", "action", "order_id", "status", "reason", "reason_internal")
-    terminal = task["status"] in {"done", "cancelled", "failed"}
+    terminal = task["status"] in {"done", "cancelled", "failed", "transferred"}
     if not terminal:
         fields += ("capability", "instruction", "condition", "revision", "missing", "note")
     view = {key: deepcopy(task[key]) for key in fields}

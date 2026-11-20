@@ -75,6 +75,7 @@ def test_load_retains_referenced_sections_and_separate_guidance(
     assert loaded["policy_sections"] == ["Modify pending order", "Modify items"]
     assert loaded["content"].startswith(policy + "## 操作要点")
     assert "地址、支付方式" in loaded["content"]
+    assert skill_catalog.full_policy == "".join(policy_sections.values())
     assert skill_catalog.common_policy == policy_sections["General"]
     assert policy_sections["General"] not in loaded["content"]
 
@@ -129,6 +130,7 @@ def test_exclusion_removes_only_the_exact_text(policy_sections: dict[str, str]) 
     exclusions = [{"id": "protocol", "text": "协议限制。", "reason": "本工具协议不适用"}]
     catalog = SkillCatalog(SKILL_DIR, policy_sections, exclusions)
     assert catalog.common_policy == "# 通用\n保留前文。保留后文。\n\n"
+    assert catalog.full_policy == "".join(policy_sections.values()).replace("协议限制。", "")
     assert "协议限制。" in policy_sections["General"]
 
 

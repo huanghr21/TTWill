@@ -1,4 +1,4 @@
-"""提取固定零售政策的原文章节及本项目不适用的 τ² 协议条款。"""
+"""提取固定零售政策的原文章节及由协议或代码确认机制替代的条款。"""
 
 import re
 
@@ -16,11 +16,20 @@ PROTOCOL_EXCLUSIONS = (
         ),
         "reason": "本项目内部工具调用不进入 τ² 对话轨迹，适配层每轮仅返回文本回复。",
     },
+    {
+        "id": "ttwill.code_confirmation",
+        "text": (
+            "Before taking any action that updates the database "
+            "(cancel, modify, return, exchange), you must list the action details "
+            "and obtain explicit user confirmation (yes) to proceed."
+        ),
+        "reason": "由代码执行确认的组中，列出详情由卡片完成、取得 yes 由判定器完成。",
+    },
 )
 
 
 def extract_policy(policy: str) -> tuple[dict[str, str], list[dict]]:
-    """按 Markdown 标题索引政策原文，并附上两个协议条款的排除清单。
+    """按 Markdown 标题索引政策原文，并附上当前 D 组的三项排除清单。
 
     Args:
         policy: 固定中文数据包中的完整政策正文，不预先翻译或删改。
@@ -29,7 +38,7 @@ def extract_policy(policy: str) -> tuple[dict[str, str], list[dict]]:
         按顺序返回两个值：
         - sections：按标题文本索引的原文片段，含标题及其后空白，止于下一个
           任意级标题；标题前的内容以空字符串为键，拼接所有值可还原原文。
-        - exclusions：两项排除记录，每项包含 id、精确原文 text 和中文 reason。
+        - exclusions：三项排除记录，每项包含 id、精确原文 text 和中文 reason。
           此函数不删除原文，由通用 Skill 加载器应用清单。
 
     Raises:

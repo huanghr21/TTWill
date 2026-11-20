@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from ttwill.core.business_data import business_updates, limit_business_data
 from ttwill.core.confirmation import ConfirmationJudge
 from ttwill.core.context import DATA_NOTICE, STATE_NOTICE
+from ttwill.core.reply_observations import reply_claim_observation
 from ttwill.core.subagent import DispatchTask, SubAgentRunner
 from ttwill.core.task_view import task_brief, task_view
 from ttwill.core.tasks import Task, TaskChange, TaskStore
@@ -29,7 +30,8 @@ STOP_NOTICE = "抱歉，这次处理没有完成，请稍后重试或说明是�
 PREPARED_STOP_NOTICE = (
     "以下操作已准备好，请核对后确认；其余事项本轮未能处理完，可稍后继续或转人工。"
 )
-COMPLETION_CLAIMS = ("已取消", "已退款", "已退货", "已换货", "已修改", "已提交")
+HANDOFF_SUFFIX = "YOU ARE BEING TRANSFERRED TO A HUMAN AGENT. PLEASE HOLD ON."
+HANDOFF_NOTICE = "已为您转接人工客服，请稍候。"
 
 
 class UpdateTasks(BaseModel):
@@ -72,6 +74,22 @@ class Reply(BaseModel):
         return value
 
 
+class TransferToHumanAgents(BaseModel):
+    """请求超出系统能力范围或用户明确要求人工时，将当前线程交给人工客服。"""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    summary: str = Field(min_length=1, description="给人工客服的诉求、进度与未决事项摘要")
+    message: str = Field(min_length=1, description="原样发送给用户的转接说明")
+
+    @field_validator("summary", "message")
+    @classmethod
+    def nonempty_text(cls, value: str) -> str:
+        """拒绝空白摘要或正文，保留有效文字的原始格式。"""
+        if not value.strip():
+            raise ValueError("转接摘要和正文须包含非空白字符")
+        return value
+
+
 @dataclass
 class ConversationState:
     """保存协调者使用的对话与可信任务状态，由运行时决定内存或检查点生命周期。
@@ -83,6 +101,7 @@ class ConversationState:
         last_display: 最近一次助手回复实际展示的操作及参数快照。
         last_reply: 用户实际收到的上一条完整回复，供确认判定消除正文歧义。
         business_data: 按实体去重的业务参考数据，随检查点保存，不作为授权或执行事实。
+        handoff: 已转人工的线程记录；None 表示仍由 Agent 办理，与任务表是否为空无关。
         turn: 已开始处理的用户消息数。
     """
 
@@ -92,6 +111,7 @@ class ConversationState:
     last_display: list[dict] = field(default_factory=list)
     last_reply: str = ""
     business_data: dict[str, dict] = field(default_factory=dict)
+    handoff: dict | None = None
     turn: int = 0
 
 
@@ -211,6 +231,10 @@ class Coordinator:
         state.last_reply = ""
         state.history.append({"role": "user", "content": user_message})
         instance_id = uuid4().hex
+        if state.handoff is not None:
+            work = TurnState(user_message, instance_id, [], [], 0)
+            work.result = self._handoff_reply(state, HANDOFF_NOTICE, [], 0)
+            return work
         record_offset = len(self.gateway.records)
         self._reconcile(state, CallContext(state.session, "coordinator", instance_id))
         self._remember_business(state, self.gateway.records[record_offset:])
@@ -397,6 +421,15 @@ class Coordinator:
                 )
             work.result = self._reply(state, context, proposal, work.decisions, work.rounds)
             return {"replied": True}
+        if name == "transfer_to_human_agents":
+            proposal = TransferToHumanAgents.model_validate(arguments)
+            if self._requires_plan(state, work):
+                raise ValueError("先提出所有任务修改并调用 complete_plan，再转人工")
+            self._handoff(state, context, proposal, work.user_message)
+            work.result = self._handoff_reply(
+                state, proposal.message + "\n\n" + HANDOFF_SUFFIX, work.decisions, work.rounds
+            )
+            return {"transferred": True}
         if name in business_tools:
             return self.gateway.call(context, name, arguments)
         raise ValueError(f"当前阶段没有工具：{name}")
@@ -419,6 +452,115 @@ class Coordinator:
             work.rounds,
             notice=STOP_NOTICE,
         )
+
+    def _handoff(
+        self,
+        state: ConversationState,
+        context: CallContext,
+        proposal: TransferToHumanAgents,
+        user_message: str,
+    ) -> None:
+        """对账提交结果、拒绝准备项，将剩余可交接任务及线程转给人工。
+
+        Args:
+            state: 当前任务与线程状态，转接记录随同一检查点保存。
+            context: 读取操作、核验及释放订单占用的代码身份。
+            proposal: 模型提出的人工摘要和用户说明，不作为业务执行证据。
+            user_message: 本轮真实用户原话，供人工审计转接时机与政策条件。
+
+        Raises:
+            BusinessError: 操作归属不符或准备项不能作废。
+            OSError: 业务或轨迹读写失败，不能宣告线程已完成转接。
+        """
+        transferred_tasks = []
+        for task in state.tasks.tasks.values():
+            if task.status in {"done", "transferred"}:
+                continue
+            task_context = replace(context, task_id=task.id, revision=task.revision)
+            operations = [
+                self.gateway.get_operation(task_context, operation_id)
+                for operation_id in task.operation_ids
+            ]
+            if task.is_write and not operations:
+                operation = self.gateway.find_operation(task_context, task.action)
+                if operation is not None:
+                    operations = [operation]
+                    task.operation_ids = [operation["operation_id"]]
+                    task.actions.append(
+                        {"kind": "handoff_reconcile", "result": deepcopy(operation)}
+                    )
+            unresolved = task.status == "needs_verification" and not operations
+            for operation in operations:
+                if operation["status"] == "committed":
+                    try:
+                        verification = self._verify(task, context, operation)
+                    except BusinessError as exc:
+                        task.status = "needs_verification"
+                        task.reason, task.reason_internal = str(exc), False
+                        unresolved = True
+                    else:
+                        unresolved = unresolved or not verification["verified"]
+                elif operation["status"] == "prepared":
+                    rejected = self.gateway.reject(
+                        task_context, operation["operation_id"], "已转人工，作废旧准备操作"
+                    )
+                    task.actions.append({"kind": "reject", "result": deepcopy(rejected)})
+            if not unresolved and task.status not in {"done", "cancelled", "failed"}:
+                transferred_tasks.append(task)
+            task.clear_terminal_fields()
+        for task in transferred_tasks:
+            task.status, task.reason = "transferred", "已转人工处理"
+            task.reason_internal = False
+            task.clear_terminal_fields()
+        record = {
+            "summary": proposal.summary,
+            "message": proposal.message,
+            "reply": proposal.message + "\n\n" + HANDOFF_SUFFIX,
+            "user_message": user_message,
+            "turn": state.turn,
+            "tasks": state.tasks.snapshot(),
+        }
+        with self.gateway.trace.span("handoff", "transfer_to_human_agents", attrs=record):
+            pass
+        state.handoff = deepcopy(record)
+        state.last_display = []
+
+    def _handoff_reply(
+        self, state: ConversationState, message: str, decisions: list[dict], rounds: int
+    ) -> dict:
+        """发送不含授权卡片的转接正文，并保存真实对话和终态线程标记。
+
+        Args:
+            state: 已转人工的会话状态，保留完整任务和未决提交事实。
+            message: 首次转接说明与代码后缀，或之后使用的固定等待回复。
+            decisions: 转接前本轮已经执行的逐项确认结果。
+            rounds: 本轮实际模型决策次数；后续固定回复为零。
+
+        Returns:
+            标准回复结构，以及表示线程已交接的 transferred 字段。
+        """
+        self._record_reply_claims(state, message)
+        with self.gateway.trace.span(
+            "reply", "回复用户", attrs={"content": message, "displayed": []}
+        ):
+            pass
+        with self.gateway.trace.span(
+            "state_snapshot",
+            "本轮任务状态",
+            attrs={"tasks": state.tasks.snapshot(), "transferred": True},
+        ):
+            pass
+        state.last_display = []
+        state.last_reply = message
+        state.history.append({"role": "assistant", "content": message})
+        return {
+            "reply": message,
+            "tasks": state.tasks.snapshot(),
+            "displayed": [],
+            "confirmation_results": decisions,
+            "rounds": rounds,
+            "transferred": True,
+        }
 
     def _messages(self, state: ConversationState) -> list[dict]:
         """组装固定政策和原始历史，权威状态在每次模型请求前单独注入。
@@ -445,6 +587,11 @@ class Coordinator:
             "其中不存在、重复或状态不符的分派项会单独说明，不影响当前原话的确认判定。"
             "task_ids 不表示用户授权，新准备项须展示后等待确认。"
             "用户改口时必须在 complete_plan 之前更新旧任务，不能只据‘可以’提交。"
+            "代码生成的确认卡片是唯一的办理授权入口；不要在正文另行征求提交授权。"
+            "办理信息齐全后立即建立任务、分派准备，由代码展示卡片并等待用户确认。"
+            "动作政策中 user needs to confirm the order id / items / reason 是核对办理信息，"
+            "可以在正文中澄清；After user confirmation 指对代码卡片的确认，由独立判定器处理。"
+            "改口、操作过期或跨会话恢复后必须重新展示卡片、重新确认。"
             "条件保持自然语言，由你判断；条件满足时明确分派该任务，不再需要则撤销并说明原因。"
             "写任务按订单×动作类型聚合完整商品清单；同单不同动作逐个确认，先地址/支付后商品。"
             "每个任务提供完整 instruction、capability、action，订单动作还要 order_id。"
@@ -464,7 +611,10 @@ class Coordinator:
             "写任务核验完成之前不能说已取消、已退款、已退货、已换货、已修改或已提交；"
             "done只表示该动作已核验，退货申请完成不表示已收到退货或退款到账。"
             "撤销、失败等变化只在发生的本轮说明；随后用户追问时按实际状态回答。\n"
-            + self.gateway.skills.common_policy
+            "超出系统能力范围或用户明确要求人工时，调用 transfer_to_human_agents，"
+            "summary 留给人工客服，message 原样向用户说明；固定转接话术由代码追加。"
+            "转人工前若有有效旧卡片仍须先 complete_plan；有未完成任务不妨碍转接。\n"
+            + self.gateway.skills.full_policy
             + "\n可分派能力：\n"
             + json.dumps(self.runner.registry.catalog(), ensure_ascii=False)
         )
@@ -488,6 +638,7 @@ class Coordinator:
                 {
                     "tasks": [task_view(task) for task in state.tasks.snapshot()],
                     "verified": state.session.user_id is not None,
+                    "transferred": state.handoff is not None,
                 },
                 ensure_ascii=False,
             ),
@@ -557,13 +708,17 @@ class Coordinator:
             当前可见的业务与协调函数工具定义。
         """
         context = CallContext(state.session, "coordinator", work.instance_id)
-        models = {"reply": Reply}
+        models = {"reply": Reply, "transfer_to_human_agents": TransferToHumanAgents}
         if state.session.user_id is not None:
             models = {"update_tasks": UpdateTasks}
             if not work.confirmed:
                 models["complete_plan"] = CompletePlan
             if not self._requires_plan(state, work):
-                models.update(reply=Reply, dispatch_tasks=DispatchTasks)
+                models.update(
+                    reply=Reply,
+                    dispatch_tasks=DispatchTasks,
+                    transfer_to_human_agents=TransferToHumanAgents,
+                )
         return self.gateway.schemas(context) + [
             {
                 "type": "function",
@@ -1171,33 +1326,12 @@ class Coordinator:
             state: 本轮可信任务状态，保留动作、目标与最近核验结果作为观察依据。
             message: 模型原始回复正文；不扫描代码生成的确认卡片。
         """
-        matched = [word for word in COMPLETION_CLAIMS if word in message]
-        if not matched:
+        observation = reply_claim_observation(message, state.tasks.tasks.values())
+        if observation is None:
             return
-        tasks = []
-        for task in state.tasks.tasks.values():
-            if not task.is_write:
-                continue
-            verification = next(
-                (fact["verification"] for fact in reversed(task.facts) if "verification" in fact),
-                {},
-            )
-            tasks.append(
-                {
-                    "task_id": task.id,
-                    "action": task.action,
-                    "order_id": task.order_id,
-                    "status": task.status,
-                    "verification": {
-                        key: deepcopy(verification[key])
-                        for key in ("operation_id", "verified", "reason", "checked_fields")
-                        if key in verification
-                    },
-                }
-            )
         with self.gateway.trace.span(
             "reply_claim",
             "回复完成表述观察",
-            attrs={"message": message, "matched": matched, "tasks": tasks},
+            attrs=observation,
         ):
             pass

@@ -12,7 +12,7 @@ from langgraph.graph import START, StateGraph
 from langgraph.types import Command, interrupt
 
 from ttwill.core.context import ContextBudgetExceeded, ContextCompiler, context_chars
-from ttwill.core.coordinator import ConversationState, Coordinator, TurnState
+from ttwill.core.coordinator import HANDOFF_NOTICE, ConversationState, Coordinator, TurnState
 from ttwill.core.recovery import reconcile_restored_tasks
 from ttwill.core.task_view import task_view
 from ttwill.core.tasks import Task
@@ -164,6 +164,7 @@ class PersistentRuntime:
                 "session_id": session.session_id,
                 "tasks": self.state.tasks.snapshot(),
                 "resumed": bool(values),
+                "transferred": self.state.handoff is not None,
             }
 
     async def receive_message(self, user_message: str) -> dict:
@@ -276,7 +277,9 @@ class PersistentRuntime:
             work.previous = []
             work.previous_reply = ""
             work.decisions = []
-            if work.result is not None:
+            if state.handoff is not None:
+                work.result = self.coordinator._handoff_reply(state, HANDOFF_NOTICE, [], 0)
+            elif work.result is not None:
                 self.coordinator.stop_turn(
                     state, work, f"协调者达到本轮上限 {self.coordinator.max_rounds}，未完成本轮处理"
                 )
@@ -474,7 +477,12 @@ class PersistentRuntime:
         Returns:
             用户通过 Command(resume=...) 提交的真实消息。
         """
-        message = interrupt({"status": "waiting_for_user", "result": values.get("result")})
+        status = (
+            "transferred"
+            if values["conversation"].get("handoff") is not None
+            else "waiting_for_user"
+        )
+        message = interrupt({"status": status, "result": values.get("result")})
         return {"request": message, "result": None, "work": None}
 
     def _begin(self, values: RuntimeState) -> dict:
@@ -497,7 +505,7 @@ class PersistentRuntime:
             turn=state.turn,
             dialogue=True,
         )
-        return {"conversation": _snapshot(state), "work": asdict(work)}
+        return {"conversation": _snapshot(state), "work": asdict(work), "result": work.result}
 
     async def _advance(self, values: RuntimeState) -> dict:
         """编译上下文、执行一次协调决策并归档完整往返，返回新的检查点状态。
@@ -518,25 +526,11 @@ class PersistentRuntime:
         offset = len(work.messages)
         invalid_offset = len(work.invalid_outputs)
         try:
-            try:
-                messages = await self.compiler.compile(
-                    thread_id=self.thread_id,
-                    owner_id=state.session.user_id,
-                    system_messages=work.messages[:1],
-                    task_snapshot={
-                        "tasks": [task_view(task) for task in state.tasks.snapshot()],
-                        "verified": True,
-                    },
-                    current_message=work.user_message,
-                    current_turn=state.turn,
-                    tools=self.coordinator._schemas(state, work),
-                    current_messages=work.messages[work.base_messages :],
-                    business_data=work.business_snapshot,
-                )
-            except (ContextBudgetExceeded, LLMError, TimeoutError) as exc:
-                reason = str(exc) if isinstance(exc, ContextBudgetExceeded) else type(exc).__name__
-                self.coordinator.stop_turn(state, work, f"上下文编译无法继续：{reason}")
+            if work.result is not None:
+                messages = None
             else:
+                messages = await self._compile(state, work)
+            if messages is not None:
                 await self.coordinator.advance_turn(state, work, messages=messages)
         except (asyncio.CancelledError, OSError):
             self.archive.append(
@@ -572,6 +566,37 @@ class PersistentRuntime:
                 turn=state.turn,
             )
         return {"conversation": _snapshot(state), "work": asdict(work), "result": work.result}
+
+    async def _compile(self, state: ConversationState, work: TurnState) -> list[dict] | None:
+        """为仍需模型决策的轮次编译上下文，预算不足时保存固定停止回复。
+
+        Args:
+            state: 已验证的当前线程状态及可信任务。
+            work: 未结束的本轮协调进度，编译失败时写入 result。
+
+        Returns:
+            本次模型请求消息；上下文或摘要失败且本轮已经停止时返回 None。
+        """
+        try:
+            return await self.compiler.compile(
+                thread_id=self.thread_id,
+                owner_id=state.session.user_id,
+                system_messages=work.messages[:1],
+                task_snapshot={
+                    "tasks": [task_view(task) for task in state.tasks.snapshot()],
+                    "verified": True,
+                    "transferred": state.handoff is not None,
+                },
+                current_message=work.user_message,
+                current_turn=state.turn,
+                tools=self.coordinator._schemas(state, work),
+                current_messages=work.messages[work.base_messages :],
+                business_data=work.business_snapshot,
+            )
+        except (ContextBudgetExceeded, LLMError, TimeoutError) as exc:
+            reason = str(exc) if isinstance(exc, ContextBudgetExceeded) else type(exc).__name__
+            self.coordinator.stop_turn(state, work, f"上下文编译无法继续：{reason}")
+        return None
 
     @staticmethod
     def _next_node(values: RuntimeState) -> str:
@@ -619,6 +644,7 @@ def _snapshot(state: ConversationState) -> dict:
         "last_display": deepcopy(state.last_display),
         "last_reply": state.last_reply,
         "business_data": deepcopy(state.business_data),
+        "handoff": deepcopy(state.handoff),
         "turn": state.turn,
     }
 
@@ -639,5 +665,6 @@ def _conversation(snapshot: dict, session: SessionContext) -> ConversationState:
     state.last_display = deepcopy(snapshot["last_display"])
     state.last_reply = snapshot["last_reply"]
     state.business_data = deepcopy(snapshot["business_data"])
+    state.handoff = deepcopy(snapshot.get("handoff"))
     state.turn = snapshot["turn"]
     return state

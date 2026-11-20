@@ -66,7 +66,7 @@ class Task:
 
     def clear_terminal_fields(self) -> None:
         """终态任务清空信息缺口与备注，保留完整请求、事实和操作记录。"""
-        if self.status in {"done", "cancelled", "failed"}:
+        if self.status in {"done", "cancelled", "failed", "transferred"}:
             self.missing = []
             self.note = ""
 
@@ -332,7 +332,7 @@ class TaskStore:
         if task_id not in planned:
             raise BusinessError("任务不存在", code="task_not_found")
         task = planned[task_id]
-        if task.status in {"done", "cancelled"}:
+        if task.status in {"done", "cancelled", "transferred"}:
             raise BusinessError("已终止的任务不能修改；新的诉求须新建任务", code="task_finalized")
         if change.operation == "add" and task.condition != change.condition:
             raise BusinessError(
@@ -399,7 +399,7 @@ class TaskStore:
                 task
                 for task in tasks.values()
                 if task.id != exclude
-                and task.status not in {"done", "cancelled"}
+                and task.status not in {"done", "cancelled", "transferred"}
                 and task.order_id == order_id
                 and task.action == action
             ),

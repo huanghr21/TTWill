@@ -21,13 +21,14 @@ class SkillCatalog:
     """提供静态 Skill 资源；实例加载记录由工具网关管理。
 
     Attributes:
+        full_policy: 排除指定条款后的完整政策原文，按源文件顺序拼接，供协调者常驻。
         common_policy: 未被任何 Skill 引用的适用政策原文，按源文件顺序拼接。
     """
 
     def __init__(
         self, directory: Path, policy_sections: dict[str, str], exclusions: list[dict]
     ) -> None:
-        """解析 Skill 文件，核对章节引用并排除显式列出的协议原文。
+        """解析 Skill 文件，核对章节引用并排除显式列出的政策条款。
 
         Args:
             directory: 由启动入口解析的 Skill 根目录，每个子目录包含 SKILL.md。
@@ -59,6 +60,7 @@ class SkillCatalog:
             self._sections = {
                 name: section.replace(text, "") for name, section in self._sections.items()
             }
+        self.full_policy = "".join(self._sections.values())
         for path in sorted(directory.glob("*/SKILL.md")):
             skill = self._read(path)
             if skill.name in self._skills:

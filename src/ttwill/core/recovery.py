@@ -39,10 +39,17 @@ def reconcile_restored_tasks(
 
     before = state.tasks.snapshot()
     with gateway.trace.span("recovery", "reconcile_restored_tasks") as span:
+        if state.handoff is not None:
+            # 人工已接手未决提交，重新登录只清旧授权，不再由 Agent 核验或改写事实。
+            state.last_display = []
+            state.last_reply = ""
+            state.business_data.clear()
+            span.attrs.update(before=before, after=state.tasks.snapshot(), transferred=True)
+            return
         # 先检查所有操作归属，再修改任务，防止错误账户取得部分恢复状态。
         recovered = []
         for task in state.tasks.tasks.values():
-            if task.status == "done" or not task.is_write:
+            if task.status in {"done", "transferred"} or not task.is_write:
                 continue
             task_context = replace(context, task_id=task.id, revision=task.revision)
             operation = gateway.find_operation(task_context, task.action)
