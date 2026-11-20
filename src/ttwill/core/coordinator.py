@@ -32,6 +32,11 @@ PREPARED_STOP_NOTICE = (
 )
 HANDOFF_SUFFIX = "YOU ARE BEING TRANSFERRED TO A HUMAN AGENT. PLEASE HOLD ON."
 HANDOFF_NOTICE = "已为您转接人工客服，请稍候。"
+PLAN_REQUIRED_NOTICE = (
+    "上一回复有仍有效的待确认操作，须先判定本条用户原话。"
+    "先提出所有任务修改：有改口或撤销先调用 update_tasks；"
+    "然后调用 complete_plan（没有改动就传空对象，即 complete_plan({})）。"
+)
 
 
 class UpdateTasks(BaseModel):
@@ -300,7 +305,12 @@ class Coordinator:
         readonly_batch = calls and all(
             call["function"]["name"] in READ_TOOLS | IDENTITY_TOOLS for call in calls
         )
-        if not calls or (len(calls) > 1 and not readonly_batch):
+        if not calls and text.strip() and self._requires_plan(state, work):
+            work.invalid_outputs.append(deepcopy(response.message))
+            feedback = PLAN_REQUIRED_NOTICE + "判定后再 reply；刚才的文本没有发送给用户。"
+            self._guard("coordinator_stage", feedback)
+            work.messages.append({"role": "user", "content": feedback})
+        elif not calls or (len(calls) > 1 and not readonly_batch):
             work.invalid_outputs.append(deepcopy(response.message))
             self._guard(
                 "coordinator_format",
@@ -406,13 +416,13 @@ class Coordinator:
         if name == "dispatch_tasks":
             self._require_identity(state)
             if self._requires_plan(state, work):
-                raise ValueError("先提出所有任务修改并调用 complete_plan，再分派")
+                raise ValueError(PLAN_REQUIRED_NOTICE + "判定后再分派。")
             selection = DispatchTasks.model_validate(arguments)
             return await self._dispatch(state, context, selection.task_ids)
         if name == "reply":
             proposal = Reply.model_validate(arguments)
             if not self._can_reply(state, work):
-                raise ValueError("先提出所有任务修改并调用 complete_plan，再回复")
+                raise ValueError(PLAN_REQUIRED_NOTICE + "判定后再回复。")
             self._reconcile(state, context)
             unfinished = self._actionable(state)
             if unfinished:
@@ -424,7 +434,7 @@ class Coordinator:
         if name == "transfer_to_human_agents":
             proposal = TransferToHumanAgents.model_validate(arguments)
             if self._requires_plan(state, work):
-                raise ValueError("先提出所有任务修改并调用 complete_plan，再转人工")
+                raise ValueError(PLAN_REQUIRED_NOTICE + "判定后再转人工。")
             self._handoff(state, context, proposal, work.user_message)
             work.result = self._handoff_reply(
                 state, proposal.message + "\n\n" + HANDOFF_SUFFIX, work.decisions, work.rounds

@@ -94,7 +94,10 @@ def test_changed_order_rejects_old_operation_and_waits_for_new_confirmation(acce
             assert changed["confirmation_results"] == []
             assert case.snapshot() == case.seed
             assert changed["displayed"][0]["args"]["order_id"] == SECOND_ORDER
-            assert "待确认" in changed["reply"]
+            card = changed["displayed"][0]["content"]
+            assert card.startswith(f"请确认：取消订单（订单 {SECOND_ORDER}）")
+            assert card in changed["reply"]
+            assert FIRST_ORDER not in card
 
             confirmed = await case.send(runtime, "确认")
             assert confirmed["tasks"][0]["status"] == "done"

@@ -404,7 +404,7 @@ class ToolGateway:
         return self._resolve(context, "operation", operation_id, {})
 
     def operation_content(self, context: CallContext, operation: dict) -> str:
-        """核对准备记录并读取原始商品，生成只包含本次改动的确认正文。
+        """核对准备记录并按当前身份读取业务资料，生成本次办理摘要。
 
         此方法由回复代码调用，不注册为模型工具；完整后端参数与预览保持原状。
 
@@ -413,30 +413,57 @@ class ToolGateway:
             operation: 需要展示的准备记录，使用 operation_id 从后端核对归属和状态。
 
         Returns:
-            用户可确认的中文正文；修改商品时按请求逐项展示原商品与新规格。
+            用户可确认的中文正文，包含本次商品、地址或资金变化。
 
         Raises:
-            BusinessError: 身份未验证、操作归属不符、操作不再待确认，或原单查询失败。
-            ValueError: 原订单条目与准备时的商品替换记录不一致。
+            BusinessError: 身份未验证、操作归属不符、操作不再待确认，或业务资料查询失败。
+            ValueError: 原订单条目或付款历史与准备预览不一致。
         """
         current = self.get_operation(context, operation["operation_id"])
         if current["status"] != "prepared":
             raise BusinessError("只能展示待确认操作", code="operation_not_prepared")
-        original_items = None
-        if current["action"] == "modify_pending_order_items":
-            args = {"order_id": current["args"]["order_id"]}
-            attrs = self._attrs(context, "get_order_details", args, "presentation_read")
-            with self.trace.span("tool", "get_order_details", attrs=attrs) as span:
-                try:
-                    order = self.backend.query(context.session.user_id, "get_order_details", args)
-                except BusinessError as exc:
-                    span.attrs.update(status="failed", error_code=exc.code, reason=str(exc))
-                    self.records.append(deepcopy(span.attrs))
-                    raise
-                span.attrs.update(status="executed", result=deepcopy(order))
+        user = self._presentation_read(
+            context, "get_user_details", {"user_id": context.session.user_id}
+        )
+        order, targets = None, None
+        if "order_id" in current["args"]:
+            order = self._presentation_read(
+                context, "get_order_details", {"order_id": current["args"]["order_id"]}
+            )
+        if current["action"] == "exchange_delivered_order_items":
+            targets = {
+                item_id: self._presentation_read(context, "get_item_details", {"item_id": item_id})
+                for item_id in dict.fromkeys(current["args"]["new_item_ids"])
+            }
+        return operation_content(
+            current, original_user=user, original_order=order, target_items=targets
+        )
+
+    def _presentation_read(self, context: CallContext, action: str, args: dict) -> dict:
+        """记录代码为卡片读取的身份限定资料，不将其当成模型查询。
+
+        Args:
+            context: 已经核对准备操作归属的当前调用上下文。
+            action: 读取用户、原订单或目标规格的查询名称。
+            args: 查询对象的后端参数。
+
+        Returns:
+            当前身份可读的完整业务实体或目标规格资料。
+
+        Raises:
+            BusinessError: 用户、订单或规格不存在，或查询归属不符。
+        """
+        attrs = self._attrs(context, action, args, "presentation_read")
+        with self.trace.span("tool", action, attrs=attrs) as span:
+            try:
+                result = self.backend.query(context.session.user_id, action, args)
+            except BusinessError as exc:
+                span.attrs.update(status="failed", error_code=exc.code, reason=str(exc))
                 self.records.append(deepcopy(span.attrs))
-            original_items = order["items"]
-        return operation_content(current, original_items=original_items)
+                raise
+            span.attrs.update(status="executed", result=deepcopy(result))
+            self.records.append(deepcopy(span.attrs))
+        return result
 
     def find_operation(self, context: CallContext, action: str) -> dict | None:
         """由恢复代码重算请求标识，找回尚未写入检查点的后端操作。

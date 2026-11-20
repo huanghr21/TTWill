@@ -1,4 +1,4 @@
-"""验证确认展示覆盖完整请求、保留预期金额且不泄露运行内部字段。"""
+"""验证七种确认摘要的范围、资金、可读参数及原始资料不变。"""
 
 from copy import deepcopy
 
@@ -17,51 +17,57 @@ ADDRESS = {
 }
 
 
-def sections(content: str) -> tuple[str, str]:
-    """拆出卡片的办理参数与预期结果正文。
+def render(backend, operation: dict) -> str:
+    """为纯展示函数读取与网关相同的完整身份资料。
 
     Args:
-        content: 包含两段固定标题的操作卡片。
+        backend: 本项测试的真实 SQLite 后端。
+        operation: 当前用户 u1 的准备记录。
 
     Returns:
-        按办理参数、预期结果顺序返回两段自然语言文本。
+        使用原用户、原订单及所需目标规格生成的卡片正文。
     """
-    arguments, preview = content.split("办理内容：\n", 1)[1].split("\n\n确认后预期结果：\n")
-    return arguments, preview
-
-
-def field_values(content: str, field: str) -> list[str]:
-    """按展示顺序取得指定字段的标量文本。
-
-    Args:
-        content: 用项目符号逐行展示的正文。
-        field: 要核对的中文字段名称。
-
-    Returns:
-        所有同名字段在冒号后的原文，顺序与正文一致。
-    """
-    prefix = f"· {field}："
-    return [
-        line.strip()[len(prefix) :]
-        for line in content.splitlines()
-        if line.strip().startswith(prefix)
-    ]
+    args = operation["args"]
+    user = backend.query("u1", "get_user_details", {"user_id": "u1"})
+    order = (
+        backend.query("u1", "get_order_details", {"order_id": args["order_id"]})
+        if "order_id" in args
+        else None
+    )
+    targets = (
+        {
+            item_id: backend.query("u1", "get_item_details", {"item_id": item_id})
+            for item_id in args["new_item_ids"]
+        }
+        if operation["action"] == "exchange_delivered_order_items"
+        else None
+    )
+    return operation_content(
+        operation, original_user=user, original_order=order, target_items=targets
+    )
 
 
 @pytest.mark.parametrize(
-    ("action", "args", "label", "expected_fields"),
+    ("action", "args", "expected", "excluded"),
     [
         (
             "cancel_pending_order",
             {"order_id": "#W0000001", "reason": "no longer needed"},
-            "取消订单",
-            {"订单状态", "取消原因", "支付与退款明细"},
+            [
+                "整单商品：衬衫 蓝（¥20.00）",
+                "整单商品：鞋 小（¥40.00）",
+                "取消原因：不再需要",
+                "退款：¥60.00，退至信用卡（Visa 尾号 1234）",
+                "订单将取消",
+                "5～7 个工作日",
+            ],
+            ["付款：", "预计退款"],
         ),
         (
             "modify_pending_order_address",
             {"order_id": "#W0000001", **ADDRESS},
-            "修改订单收货地址",
-            {"订单状态", "地址"},
+            ["原地址", "200000", "→", *ADDRESS.values(), "订单仍为待发货"],
+            ["信用卡", "¥", "衬衫"],
         ),
         (
             "modify_pending_order_items",
@@ -71,26 +77,41 @@ def field_values(content: str, field: str) -> list[str]:
                 "new_item_ids": ["b"],
                 "payment_method_id": "gift",
             },
-            "修改订单商品规格",
-            {"订单状态", "本次商品变更", "支付与退款明细"},
+            [
+                "商品：衬衫 蓝（¥20.00） → 衬衫 红（¥30.00）",
+                "需补 ¥10.00",
+                "礼品卡（余额 ¥300.00）",
+                "不能再修改或取消",
+            ],
+            ["鞋", "¥60.00", "预计差价"],
         ),
         (
             "modify_pending_order_payment",
             {"order_id": "#W0000001", "payment_method_id": "gift"},
-            "修改订单支付方式",
-            {"订单状态", "支付与退款明细"},
+            [
+                "订单金额：¥60.00",
+                "付款：¥60.00，从礼品卡（余额 ¥300.00）支付",
+                "退款：¥60.00，退至信用卡（Visa 尾号 1234）",
+                "订单仍为待发货",
+            ],
+            ["衬衫", "鞋", "预计"],
         ),
         (
             "modify_user_address",
             {"user_id": "u1", **ADDRESS},
-            "修改账户默认地址",
-            {"地址"},
+            ["当前账户", "原地址", "200000", "→", *ADDRESS.values()],
+            ["u1@example.com", "1234", "¥300.00", "#W0000001"],
         ),
         (
             "return_delivered_order_items",
             {"order_id": "#W0000002", "item_ids": ["a"], "payment_method_id": "card"},
-            "申请退货",
-            {"订单状态", "订单商品", "退货商品清单", "退货退款方式", "支付与退款明细"},
+            [
+                "退货商品：衬衫 蓝（¥20.00）",
+                "预计退款：¥20.00，退至信用卡（Visa 尾号 1234）",
+                "退货申请中",
+                "说明寄回方式的邮件",
+            ],
+            ["鞋", "¥60.00", "已退款", "到账"],
         ),
         (
             "exchange_delivered_order_items",
@@ -100,179 +121,245 @@ def field_values(content: str, field: str) -> list[str]:
                 "new_item_ids": ["b"],
                 "payment_method_id": "gift",
             },
-            "申请换货",
-            {
-                "订单状态",
-                "订单商品",
-                "换货商品清单",
-                "换货新规格",
-                "换货差价支付方式",
-                "换货差价",
-                "支付与退款明细",
-            },
+            [
+                "换货商品：衬衫 蓝（¥20.00） → 衬衫 红（¥30.00）",
+                "预计差价：需补 ¥10.00",
+                "礼品卡（余额 ¥300.00）",
+                "换货申请中",
+                "无需另下新订单",
+            ],
+            ["鞋", "¥60.00", "已扣款"],
         ),
     ],
 )
-def test_seven_actions_show_complete_request_and_relevant_preview(
-    backend, action, args, label, expected_fields
-):
-    """七种写动作保留全部请求值与相关预期字段，始终等待确认且不改变源记录。"""
+def test_seven_actions_show_readable_complete_request_and_only_current_change(
+    backend, action: str, args: dict, expected: list[str], excluded: list[str]
+) -> None:
+    """七种动作保留可读办理参数，仅展示选定范围与本次金额，且不修改来源。"""
     operation = backend.prepare("u1", action, args, request_key("display", 1, action))
     before = deepcopy(operation)
-    original_items = (
-        backend.query("u1", "get_order_details", {"order_id": args["order_id"]})["items"]
-        if action == "modify_pending_order_items"
-        else None
-    )
-    content = operation_content(operation, original_items=original_items)
-    shown_args, shown_preview = sections(content)
-    assert content.startswith(f"待确认：{label}\n")
-    target = f"订单：{args['order_id']}" if "order_id" in args else "账户：当前账户"
-    assert content.splitlines()[1] == target
-    assert {
-        line[2:].split("：", 1)[0] for line in shown_preview.splitlines() if line.startswith("· ")
-    } == expected_fields
-    argument_fields = [
-        line[2:].split("：", 1)[0] for line in shown_args.splitlines() if line.startswith("· ")
-    ]
-    assert len(argument_fields) == len(args)
-    assert all(not key.isascii() for key in argument_fields)
-    assert all(
-        line.lstrip().startswith("· ") for line in (shown_args + "\n" + shown_preview).splitlines()
-    )
-    for key, value in args.items():
-        if key == "user_id":
-            assert field_values(shown_args, "办理账户") == ["当前账户"]
-            assert value not in content
-        elif key == "reason":
-            assert field_values(shown_args, "取消原因") == ["不再需要（no longer needed）"]
-        elif isinstance(value, list):
-            field = {"item_ids": "商品清单", "new_item_ids": "替换规格"}[key]
-            expected = f"· {field}：\n" + "\n".join(f"  · {item}" for item in value)
-            assert expected in shown_args
-        else:
-            assert any(line.endswith(f"：{value}") for line in shown_args.splitlines())
-    assert operation["operation_id"] not in content
-    assert operation["request_key"] not in content
-    assert all(key not in content for key in ("operation_id", "request_key", "user_id", "prepared"))
-    assert all(phrase not in content for phrase in ("已完成", "办理成功", "已到账", "退款到账"))
-    assert operation == before
-    if "payment_history" in operation["preview"] and "支付与退款明细" in shown_preview:
-        original = operation["preview"]["payment_history"]
-        assert field_values(shown_preview, "金额") == [str(entry["amount"]) for entry in original]
-        assert field_values(shown_preview, "支付方式") == [
-            entry["payment_method_id"] for entry in original
-        ]
-    if "订单商品" in shown_preview:
-        original = operation["preview"]["items"]
-        assert field_values(shown_preview, "价格") == [str(item["price"]) for item in original]
-        assert field_values(shown_preview, "商品规格编号") == [item["item_id"] for item in original]
-        for item in original:
-            for field, value in item["options"].items():
-                assert f"      · {field}：{value}" in shown_preview
-
-
-def test_user_address_preview_excludes_private_account_details(backend):
-    """默认地址确认只显示地址，不泄露邮箱、支付方式余额和其他订单资料。"""
-    action = "modify_user_address"
-    operation = backend.prepare(
-        "u1", action, {"user_id": "u1", **ADDRESS}, request_key("a", 1, action)
-    )
-    content = operation_content(operation)
-    assert "账户：当前账户" in content
+    snapshot = backend.export_snapshot()
+    content = render(backend, operation)
+    target = f"订单 {args['order_id']}" if "order_id" in args else "当前账户"
+    assert content.startswith(f"请确认：{action_label(action)}（{target}）\n")
+    assert all(text in content for text in expected)
+    assert all(text not in content for text in excluded)
     assert all(
         text not in content
-        for text in ("u1@example.com", "1234", "300.0", "#W0000001", "#W0000002")
+        for text in (
+            "payment_method_id",
+            "item_ids",
+            "product_id",
+            "item_id",
+            "颜色",
+            "尺码",
+            "operation_id",
+            "request_key",
+            "u1",
+            "{",
+            "}",
+            "[",
+            "]",
+            "已完成",
+            "办理成功",
+            "已到账",
+        )
     )
-    assert sections(content)[1] == (
-        "· 地址：\n"
-        "  · 地址第一行：新街道 18 号\n"
-        "  · 地址第二行：2 单元 301\n"
-        "  · 城市：苏州\n"
-        "  · 省或州：江苏\n"
-        "  · 国家：中国\n"
-        "  · 邮政编码：215000"
-    )
+    assert operation["operation_id"] not in content and operation["request_key"] not in content
+    assert operation == before
+    assert backend.export_snapshot() == snapshot
 
 
-def test_payment_preview_preserves_decimal_amounts_and_transaction_order():
-    """展示不计算新金额、不添加币种，付款退款次序与来源小数保持一致。"""
+def test_payment_change_retains_both_legs_and_original_order(backend) -> None:
+    """修改支付方式分别展示新付款和原退款，保留交易方向与后端顺序。"""
+    operation = backend.prepare(
+        "u1",
+        "modify_pending_order_payment",
+        {"order_id": "#W0000001", "payment_method_id": "gift"},
+        "payment-change",
+    )
+    content = render(backend, operation)
+    assert content.index("· 付款：") < content.index("· 退款：")
+    assert content.count("¥60.00") == 3
+    assert len(operation["preview"]["payment_history"]) == 3
+
+
+def test_identical_new_transaction_is_not_removed_as_historical_duplicate(seed_snapshot) -> None:
+    """与历史付款完全相同的本次补款仍须显示，不能用集合求差。"""
+    user = seed_snapshot["users"]["u1"]
+    order = deepcopy(seed_snapshot["orders"]["#W0000001"])
+    order["payment_history"][0]["amount"] = 20.0
+    preview = deepcopy(order)
+    preview["items"][0].update(item_id="b", price=40.0, options={"颜色": "红"})
+    preview["payment_history"].append(deepcopy(order["payment_history"][0]))
     operation = {
-        "action": "modify_pending_order_payment",
-        "args": {"order_id": "#W0000009", "payment_method_id": "new-card"},
+        "action": "modify_pending_order_items",
+        "args": {
+            "order_id": order["order_id"],
+            "item_ids": ["a"],
+            "new_item_ids": ["b"],
+            "payment_method_id": "card",
+        },
+        "preview": preview,
+    }
+    content = operation_content(operation, original_user=user, original_order=order)
+    assert "差价：需补 ¥20.00，从信用卡（Visa 尾号 1234）支付" in content
+    assert content.count("差价：") == 1
+
+
+def test_history_prefix_mismatch_cannot_render_a_misleading_card(backend) -> None:
+    """付款历史不再是原历史的追加时拒绝生成可能错误的资金摘要。"""
+    operation = backend.prepare(
+        "u1",
+        "cancel_pending_order",
+        {"order_id": "#W0000001", "reason": "ordered by mistake"},
+        "cancel",
+    )
+    operation["preview"]["payment_history"][0]["amount"] = 999.0
+    with pytest.raises(ValueError, match="付款历史"):
+        render(backend, operation)
+
+
+@pytest.mark.parametrize("difference", [-10.0, 0.0, 10.0])
+def test_exchange_uses_prepared_difference_and_always_names_payment(
+    seed_snapshot: dict, difference: float
+) -> None:
+    """换货差价按准备记录标预计，正负零三种方向都保留支付参数的可读说明。"""
+    user = seed_snapshot["users"]["u1"]
+    order = seed_snapshot["orders"]["#W0000002"]
+    preview = {**deepcopy(order), "exchange_price_difference": difference}
+    operation = {
+        "action": "exchange_delivered_order_items",
+        "args": {
+            "order_id": order["order_id"],
+            "item_ids": ["a"],
+            "new_item_ids": ["b"],
+            "payment_method_id": "gift",
+        },
+        "preview": preview,
+    }
+    targets = {"b": seed_snapshot["products"]["p1"]["variants"]["b"]}
+    content = operation_content(
+        operation, original_user=user, original_order=order, target_items=targets
+    )
+    assert "预计差价：" in content and "礼品卡（余额 ¥300.00）" in content
+    expected = (
+        "退款 ¥10.00"
+        if difference < 0
+        else "需补 ¥10.00"
+        if difference > 0
+        else "¥0.00，无需补款或退款"
+    )
+    assert expected in content
+    assert all(text not in content for text in ("已退款", "已支付", "已扣款"))
+
+
+def test_exchange_pairs_by_original_arguments_not_independently_sorted_preview(
+    seed_snapshot,
+) -> None:
+    """跨商品的换货原参数与两个预览排序不同，仍保持每件正确的新旧规格配对。"""
+    user = seed_snapshot["users"]["u1"]
+    order = deepcopy(seed_snapshot["orders"]["#W0000002"])
+    order["items"][0]["item_id"] = "z-old-shirt"
+    order["items"][1]["item_id"] = "a-old-shoe"
+    targets = {
+        "b-new-shirt": {"price": 30.0, "options": {"color-key": "红"}},
+        "y-new-shoe": {"price": 60.0, "options": {"size-key": "大"}},
+    }
+    operation = {
+        "action": "exchange_delivered_order_items",
+        "args": {
+            "order_id": order["order_id"],
+            "item_ids": ["z-old-shirt", "a-old-shoe"],
+            "new_item_ids": ["b-new-shirt", "y-new-shoe"],
+            "payment_method_id": "card",
+        },
         "preview": {
-            "status": "pending",
-            "payment_history": [
-                {"transaction_type": "payment", "amount": 10245.9, "payment_method_id": "old-card"},
-                {"transaction_type": "payment", "amount": 10245.9, "payment_method_id": "new-card"},
-                {"transaction_type": "refund", "amount": 10245.9, "payment_method_id": "old-card"},
-            ],
+            **deepcopy(order),
+            "exchange_items": ["a-old-shoe", "z-old-shirt"],
+            "exchange_new_items": ["b-new-shirt", "y-new-shoe"],
+            "exchange_price_difference": 30.0,
         },
     }
-    content = operation_content(operation)
-    preview = sections(content)[1]
-    assert field_values(preview, "类型") == ["付款", "付款", "退款"]
-    assert field_values(preview, "金额") == ["10245.9", "10245.9", "10245.9"]
-    assert field_values(preview, "支付方式") == ["old-card", "new-card", "old-card"]
-    assert "· 支付与退款明细：\n  · 第 1 项：\n    · 类型：付款" in preview
-    assert "¥" not in content and "元" not in content
-    assert "确认后预期结果" in content
+    content = operation_content(
+        operation, original_user=user, original_order=order, target_items=targets
+    )
+    assert "衬衫 蓝（¥20.00） → 衬衫 红（¥30.00）" in content
+    assert "鞋 小（¥40.00） → 鞋 大（¥60.00）" in content
+    assert all(text not in content for text in (*targets, "z-old-shirt", "color-key", "size-key"))
 
 
-def test_address_preserves_quotes_braces_and_multiline_business_text():
-    """地址中的引号和花括号保留为业务文字，多行地址归属于同一字段。"""
+def test_return_repeated_items_preserves_purchase_prices_and_selected_quantity(
+    seed_snapshot,
+) -> None:
+    """同规格买入价不同，退货只合计所退两件，不带入同单第三件或其他商品。"""
+    order = deepcopy(seed_snapshot["orders"]["#W0000002"])
+    item = order["items"][0]
+    order["items"] = [{**item, "price": 19.0}, item, {**item, "price": 18.0}, order["items"][1]]
+    operation = {
+        "action": "return_delivered_order_items",
+        "args": {
+            "order_id": order["order_id"],
+            "item_ids": ["a", "a"],
+            "payment_method_id": "gift",
+        },
+        "preview": deepcopy(order),
+    }
+    content = operation_content(
+        operation, original_user=seed_snapshot["users"]["u1"], original_order=order
+    )
+    assert content.count("退货商品：") == 2
+    assert "¥19.00" in content and "¥20.00" in content and "预计退款：¥39.00" in content
+    assert "¥18.00" not in content and "鞋" not in content
+
+
+def test_nested_specs_and_address_punctuation_are_readable_without_internal_keys(
+    seed_snapshot,
+) -> None:
+    """规格只取叶值，地址中的引号花括号属于业务文字而非 JSON 痕迹。"""
+    user = seed_snapshot["users"]["u1"]
     address = {**ADDRESS, "address1": '新街道 "东门" {A} 18 号', "address2": "2 单元\n301 室"}
     operation = {
         "action": "modify_user_address",
-        "args": {"user_id": "private-user", **address},
+        "args": {"user_id": "u1", **address},
         "preview": {"address": address},
     }
-    content = operation_content(operation)
-    arguments, preview = sections(content)
-    assert '· 地址第一行：新街道 "东门" {A} 18 号' in arguments
-    assert '  · 地址第一行：新街道 "东门" {A} 18 号' in preview
-    assert "· 地址第二行：2 单元\n  301 室" in arguments
-    assert "  · 地址第二行：2 单元\n    301 室" in preview
-    assert "private-user" not in content
-    assert '\\"' not in content and "\\n" not in content
-
-
-def test_nested_options_and_empty_values_use_indented_lines():
-    """商品嵌套规格和空集合逐层展开，不把业务引号或列表序列化为 JSON。"""
+    content = operation_content(operation, original_user=user)
+    assert '新街道 "东门" {A} 18 号' in content and "2 单元 301 室" in content
+    assert '\\"' not in content and "\\n" not in content and len(content.splitlines()) == 2
+    order = deepcopy(seed_snapshot["orders"]["#W0000002"])
+    order["items"][0]["options"] = {
+        "private-key": {"图案-key": '文字 "A"', "附加-key": ["袋", "卡"]}
+    }
     operation = {
         "action": "return_delivered_order_items",
-        "args": {"order_id": "#W1", "item_ids": ["a"], "payment_method_id": "card"},
-        "preview": {
-            "status": "return requested",
-            "items": [
-                {
-                    "name": "定制衬衫",
-                    "options": {"定制": {"图案": '文字 "A"', "附加": ["袋", "卡"]}, "备注": ""},
-                }
-            ],
-            "return_items": ["a"],
-            "return_payment_method_id": "card",
-            "payment_history": [],
-        },
+        "args": {"order_id": order["order_id"], "item_ids": ["a"], "payment_method_id": "card"},
+        "preview": deepcopy(order),
     }
-    preview = sections(operation_content(operation))[1]
+    content = operation_content(operation, original_user=user, original_order=order)
     assert (
-        "· 订单商品：\n"
-        "  · 第 1 项：\n"
-        "    · 商品名称：定制衬衫\n"
-        "    · 规格：\n"
-        "      · 定制：\n"
-        '        · 图案：文字 "A"\n'
-        "        · 附加：\n"
-        "          · 袋\n"
-        "          · 卡\n"
-        "      · 备注：（空）"
-    ) in preview
-    assert preview.endswith("· 支付与退款明细：\n  · 无")
+        '文字 "A" / 袋 / 卡' in content
+        and "private-key" not in content
+        and "附加-key" not in content
+    )
 
 
-def test_read_action_labels_and_unknown_action_fallback():
-    """常用查询使用中文名称，未来未知动作保留原名便于识别。"""
+def test_order_summary_requires_original_order(backend) -> None:
+    """缺少原订单时不能用已准备的修改结果猜测原地址、商品或资金。"""
+    operation = backend.prepare(
+        "u1",
+        "cancel_pending_order",
+        {"order_id": "#W0000001", "reason": "no longer needed"},
+        "cancel",
+    )
+    with pytest.raises(ValueError, match="完整原始订单"):
+        operation_content(
+            operation, original_user=backend.query("u1", "get_user_details", {"user_id": "u1"})
+        )
+
+
+def test_read_action_labels_and_unknown_action_fallback() -> None:
+    """查询名称保持中文，未知动作名称保留原名便于识别。"""
     assert action_label("get_order_details") == "查询订单详情"
     assert action_label("get_product_details") == "查询商品详情"
     assert action_label("get_user_details") == "查询账户详情"

@@ -1,7 +1,6 @@
-"""验证商品修改确认只展示真实改动，保留完整业务预览与收付款金额。"""
+"""用真实 SQLite 验证办理摘要的读取边界、商品配对与资金来源。"""
 
 import json
-import re
 from collections.abc import Iterator
 from copy import deepcopy
 from pathlib import Path
@@ -10,7 +9,6 @@ import pytest
 
 from ttwill.backend import BusinessError, RetailBackend, request_key
 from ttwill.gateway import CallContext, SessionContext, ToolGateway
-from ttwill.gateway.presentation import operation_content
 from ttwill.gateway.skills import SkillCatalog
 from ttwill.tracing import Trace
 
@@ -46,18 +44,6 @@ def retail_60_gateway(tmp_path: Path, skill_catalog: SkillCatalog) -> Iterator[T
         backend.close()
 
 
-def shown_preview(content: str) -> str:
-    """取得用户确认正文中的预期结果文本。
-
-    Args:
-        content: 展示层生成的完整中文确认正文。
-
-    Returns:
-        包含中文字段和缩进列表的预期结果正文。
-    """
-    return content.split("\n\n确认后预期结果：\n", 1)[1]
-
-
 def prepare_earbuds(gateway: ToolGateway) -> dict:
     """按开发题 60 的参考动作准备耳机规格修改。
 
@@ -81,152 +67,254 @@ def prepare_earbuds(gateway: ToolGateway) -> dict:
     )
 
 
-def test_retail_60_shows_only_earbuds_and_preserves_full_authoritative_preview(
+def test_retail_60_only_shows_earbuds_and_current_refund_preserving_full_preview(
     retail_60_gateway: ToolGateway,
 ) -> None:
-    """真实 60 题只改耳机，展示原规格到新规格并保留全部付款退款记录。"""
+    """真实 60 题仅展示耳机和本次 96.25 退款，不混入历史付款或其他商品。"""
     gateway = retail_60_gateway
     operation = prepare_earbuds(gateway)
-    before = deepcopy(operation)
-    initial = gateway.backend.export_snapshot()
+    before, snapshot = deepcopy(operation), gateway.backend.export_snapshot()
     context = CallContext(SessionContext("preview", "ming_zhu_4204"), "coordinator", "main")
-
     content = gateway.operation_content(context, operation)
-
-    preview = shown_preview(content)
-    assert [line for line in preview.splitlines() if line.startswith("· ")] == [
-        "· 订单状态：待发货（商品修改后）",
-        "· 本次商品变更：",
-        "· 支付与退款明细：",
-    ]
-    assert preview.count("· 原商品：") == preview.count("· 新规格：") == 1
-    original, replacement = preview.split("    · 原商品：\n", 1)[1].split("    · 新规格：\n", 1)
-    assert "      · 商品名称：无线耳机" in original
-    assert "      · 商品规格编号：3694871183" in original
-    assert "      · 价格：1796.69" in original
-    assert "        · color：白色" in original
-    assert "      · 商品规格编号：6077640618" in replacement
-    assert "      · 价格：1700.44" in replacement
-    assert (
-        "      · 规格：\n"
-        "        · color：蓝色\n"
-        "        · battery life：8小时\n"
-        "        · water resistance：不防水"
-    ) in replacement
-    assert preview.endswith(
-        "· 支付与退款明细：\n"
-        "  · 第 1 项：\n"
-        "    · 类型：付款\n"
-        "    · 金额：9236.01\n"
-        "    · 支付方式：paypal_3742148\n"
-        "  · 第 2 项：\n"
-        "    · 类型：退款\n"
-        "    · 金额：96.25\n"
-        "    · 支付方式：paypal_3742148"
-    )
+    assert content.startswith("请确认：修改订单商品规格（订单 #W5061109）")
+    assert "无线耳机 白色" in content and "¥1796.69） → 无线耳机 蓝色" in content
+    assert "¥1700.44" in content and "差价：退款 ¥96.25，退至PayPal" in content
     assert all(
         value not in content
         for value in (
+            "9236.01",
             "彩妆套装",
             "办公椅",
             "蓝牙音箱",
             "ming_zhu_4204",
+            "3694871183",
+            "6077640618",
+            "paypal_3742148",
+            "battery life",
+            "water resistance",
             operation["operation_id"],
             operation["request_key"],
         )
     )
-    assert operation == before
-    assert len(operation["preview"]["items"]) == 4
+    reads = [entry for entry in gateway.records if entry["kind"] == "presentation_read"]
+    assert [entry["action"] for entry in reads] == ["get_user_details", "get_order_details"]
+    assert reads[0]["result"] == snapshot["users"]["ming_zhu_4204"]
+    assert reads[1]["result"] == snapshot["orders"]["#W5061109"]
+    assert operation == before and len(operation["preview"]["items"]) == 4
     assert gateway.get_operation(context, operation["operation_id"])["preview"] == before["preview"]
-    assert gateway.backend.export_snapshot() == initial
+    assert gateway.backend.export_snapshot() == snapshot
 
 
-def test_duplicate_items_keep_original_purchase_prices_and_pair_by_order_position(
+def test_duplicate_modify_items_keep_each_original_price_and_exclude_existing_target(
     tmp_path: Path,
     seed_snapshot: dict,
     skill_catalog: SkillCatalog,
 ) -> None:
-    """相同规格重复出现时按原条目配对，不混入未修改的既有目标规格。"""
+    """重复规格按原条目位置配对，不混入未修改的既有目标规格。"""
     original = deepcopy(seed_snapshot["orders"]["#W0000001"]["items"][0])
     existing = {**deepcopy(original), "item_id": "b", "price": 17.0, "options": {"颜色": "红"}}
-    discounted = {**deepcopy(original), "price": 19.0}
-    seed_snapshot["orders"]["#W0000001"]["items"] = [existing, discounted, original]
+    seed_snapshot["orders"]["#W0000001"]["items"] = [
+        existing,
+        {**original, "price": 19.0},
+        original,
+    ]
     backend = RetailBackend(tmp_path / "duplicates.sqlite")
     backend.initialize(seed_snapshot)
     gateway = ToolGateway(backend, Trace(tmp_path / "run", "duplicates"), skill_catalog)
     context = CallContext(SessionContext("duplicates", "u1"), "coordinator", "main")
-    action = "modify_pending_order_items"
     try:
         operation = backend.prepare(
             "u1",
-            action,
+            "modify_pending_order_items",
             {
                 "order_id": "#W0000001",
                 "item_ids": ["a", "a"],
                 "new_item_ids": ["b", "b"],
                 "payment_method_id": "card",
             },
-            request_key("duplicate-items", 1, action),
+            "duplicates",
         )
-        preview = shown_preview(gateway.operation_content(context, operation))
-        prices = re.findall(
-            r"· 原商品：.*?· 价格：(\S+).*?· 新规格：.*?· 价格：(\S+)",
-            preview,
-            re.DOTALL,
-        )
-        assert prices == [("19.0", "30.0"), ("20.0", "30.0")]
-        assert "17.0" not in preview
+        content = gateway.operation_content(context, operation)
+        assert "衬衫 蓝（¥19.00） → 衬衫 红（¥30.00）" in content
+        assert "衬衫 蓝（¥20.00） → 衬衫 红（¥30.00）" in content
+        assert "¥17.00" not in content and "差价：需补 ¥21.00" in content
         assert len(operation["preview"]["items"]) == 3
     finally:
         backend.close()
 
 
-def test_item_modify_requires_original_items_in_presentation(
-    retail_60_gateway: ToolGateway,
+def test_exchange_reads_target_details_under_verified_identity(
+    backend: RetailBackend,
+    tmp_path: Path,
+    skill_catalog: SkillCatalog,
 ) -> None:
-    """缺少原始订单商品时不能用修改后预览猜测原规格和成交价。"""
-    with pytest.raises(ValueError, match="原始订单商品"):
-        operation_content(prepare_earbuds(retail_60_gateway))
-
-
-def test_cancel_preview_preserves_existing_scope(retail_60_gateway: ToolGateway) -> None:
-    """取消订单保持原有状态、原因和全量收付款明细，不套用商品修改裁剪。"""
-    gateway = retail_60_gateway
-    action = "cancel_pending_order"
-    operation = gateway.backend.prepare(
-        "ming_zhu_4204",
-        action,
-        {"order_id": "#W5061109", "reason": "no longer needed"},
-        request_key("cancel", 1, action),
+    """换货预览不含新商品，网关读取目标规格后按原参数生成预计差价摘要。"""
+    gateway = ToolGateway(backend, Trace(tmp_path / "run", "exchange"), skill_catalog)
+    context = CallContext(SessionContext("exchange", "u1"), "coordinator", "main")
+    operation = backend.prepare(
+        "u1",
+        "exchange_delivered_order_items",
+        {
+            "order_id": "#W0000002",
+            "item_ids": ["a", "x"],
+            "new_item_ids": ["b", "y"],
+            "payment_method_id": "gift",
+        },
+        "exchange",
     )
-    context = CallContext(SessionContext("preview", "ming_zhu_4204"), "coordinator", "main")
+    snapshot = backend.export_snapshot()
     content = gateway.operation_content(context, operation)
-    assert content == operation_content(operation)
-    preview = shown_preview(content)
-    assert [line for line in preview.splitlines() if line.startswith("· ")] == [
-        "· 订单状态：取消",
-        "· 取消原因：不再需要（no longer needed）",
-        "· 支付与退款明细：",
+    assert "衬衫 蓝（¥20.00） → 衬衫 红（¥30.00）" in content
+    assert "鞋 小（¥40.00） → 鞋 大（¥60.00）" in content
+    assert "预计差价：需补 ¥30.00，从礼品卡（余额 ¥300.00）支付" in content
+    reads = [entry for entry in gateway.records if entry["kind"] == "presentation_read"]
+    assert [(entry["action"], entry["args"]) for entry in reads] == [
+        ("get_user_details", {"user_id": "u1"}),
+        ("get_order_details", {"order_id": "#W0000002"}),
+        ("get_item_details", {"item_id": "b"}),
+        ("get_item_details", {"item_id": "y"}),
     ]
-    assert re.findall(r"· 金额：(\S+)", preview) == ["9236.01", "9236.01"]
+    assert all(entry["user_id"] == "u1" for entry in reads)
+    assert operation["preview"]["items"] == snapshot["orders"]["#W0000002"]["items"]
+    assert backend.export_snapshot() == snapshot
+
+
+@pytest.mark.parametrize("new_price", [20.0, 30.0])
+def test_modify_difference_formats_small_decimals_and_zero_keeps_payment(
+    tmp_path: Path,
+    seed_snapshot: dict,
+    skill_catalog: SkillCatalog,
+    new_price: float,
+) -> None:
+    """零差价仍显示用户选定支付方式，浮点差价只显示两位小数。"""
+    seed_snapshot["products"]["p1"]["variants"]["b"]["price"] = new_price
+    seed_snapshot["orders"]["#W0000001"]["items"][0]["price"] = 20.0 if new_price == 20.0 else 29.65
+    backend = RetailBackend(tmp_path / "difference.sqlite")
+    backend.initialize(seed_snapshot)
+    gateway = ToolGateway(backend, Trace(tmp_path / "run", "difference"), skill_catalog)
+    context = CallContext(SessionContext("difference", "u1"), "coordinator", "main")
+    try:
+        operation = backend.prepare(
+            "u1",
+            "modify_pending_order_items",
+            {
+                "order_id": "#W0000001",
+                "item_ids": ["a"],
+                "new_item_ids": ["b"],
+                "payment_method_id": "card",
+            },
+            "difference",
+        )
+        content = gateway.operation_content(context, operation)
+        expected = "¥0.00，无需补款或退款" if new_price == 20.0 else "需补 ¥0.35"
+        assert expected in content and "信用卡（Visa 尾号 1234）" in content
+        assert "000000000" not in content and "card" not in content
+    finally:
+        backend.close()
+
+
+def test_cancel_shows_all_items_and_only_outstanding_refunds(
+    tmp_path: Path,
+    seed_snapshot: dict,
+    skill_catalog: SkillCatalog,
+) -> None:
+    """整单取消保留全部商品，仅列本次两个去向的未退净额。"""
+    order = seed_snapshot["orders"]["#W0000001"]
+    order["payment_history"] = [
+        {"transaction_type": "payment", "amount": 50.0, "payment_method_id": "card"},
+        {"transaction_type": "payment", "amount": 20.0, "payment_method_id": "gift"},
+        {"transaction_type": "refund", "amount": 10.0, "payment_method_id": "card"},
+    ]
+    backend = RetailBackend(tmp_path / "cancel.sqlite")
+    backend.initialize(seed_snapshot)
+    gateway = ToolGateway(backend, Trace(tmp_path / "run", "cancel"), skill_catalog)
+    context = CallContext(SessionContext("cancel", "u1"), "coordinator", "main")
+    try:
+        operation = backend.prepare(
+            "u1",
+            "cancel_pending_order",
+            {"order_id": order["order_id"], "reason": "ordered by mistake"},
+            "cancel",
+        )
+        content = gateway.operation_content(context, operation)
+        assert content.count("整单商品：") == 2 and "取消原因：误下单" in content
+        assert "退款：¥40.00，退至信用卡（Visa 尾号 1234）" in content
+        assert "退款：¥20.00，退至礼品卡（余额 ¥300.00）" in content
+        assert (
+            content.count("· 退款：") == 2 and "¥50.00" not in content and "¥10.00" not in content
+        )
+    finally:
+        backend.close()
 
 
 @pytest.mark.parametrize("user_id", [None, "other-user"])
-def test_operation_presentation_requires_operation_owner(
+def test_operation_presentation_checks_owner_before_any_business_read(
     retail_60_gateway: ToolGateway,
     user_id: str | None,
 ) -> None:
-    """展示入口仍校验身份和操作归属，外部操作不能泄露订单原条目。"""
+    """未验证身份或外部操作的归属检查先于用户、订单和规格资料读取。"""
+    gateway = retail_60_gateway
     context = CallContext(SessionContext("preview", user_id), "coordinator", "main")
     with pytest.raises(BusinessError):
-        retail_60_gateway.operation_content(context, prepare_earbuds(retail_60_gateway))
+        gateway.operation_content(context, prepare_earbuds(gateway))
+    assert not any(entry["kind"] == "presentation_read" for entry in gateway.records)
 
 
-def test_operation_presentation_rejects_inactive_operation(retail_60_gateway: ToolGateway) -> None:
-    """操作作废后不再把当前订单包装成可确认的旧修改。"""
+@pytest.mark.parametrize("inactive", ["rejected", "expired", "committed"])
+def test_inactive_operation_cannot_be_shown_as_current_card(
+    retail_60_gateway: ToolGateway,
+    inactive: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """拒绝、过期或已提交操作不读取展示资料，也不能沿用旧卡片。"""
     gateway = retail_60_gateway
     context = CallContext(SessionContext("preview", "ming_zhu_4204"), "coordinator", "main")
     operation = prepare_earbuds(gateway)
-    gateway.reject(context, operation["operation_id"], "用户撤销")
+    if inactive == "rejected":
+        gateway.reject(context, operation["operation_id"], "用户撤销")
+    elif inactive == "expired":
+        monkeypatch.setattr(gateway.backend, "clock", lambda: operation["expires_at"])
+    else:
+        gateway.commit(context, operation["operation_id"], operation["args"])
     with pytest.raises(BusinessError, match="待确认"):
         gateway.operation_content(context, operation)
+    assert not any(entry["kind"] == "presentation_read" for entry in gateway.records)
+
+
+def test_presentation_read_failure_is_recorded_and_does_not_modify_business_data(
+    retail_60_gateway: ToolGateway,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """展示资料查询失败时保留真实失败轨迹，不生成不完整摘要或修改业务库。"""
+    gateway = retail_60_gateway
+    context = CallContext(SessionContext("preview", "ming_zhu_4204"), "coordinator", "main")
+    operation = prepare_earbuds(gateway)
+    snapshot = gateway.backend.export_snapshot()
+
+    def fail_query(user_id: str, action: str, args: dict) -> dict:
+        """模拟身份限定业务资料查询失败。"""
+        raise BusinessError("资料无法读取", "not_found")
+
+    monkeypatch.setattr(gateway.backend, "query", fail_query)
+    with pytest.raises(BusinessError, match="资料无法读取"):
+        gateway.operation_content(context, operation)
+    assert gateway.records[-1]["kind"] == "presentation_read"
+    assert gateway.records[-1]["status"] == "failed" and "result" not in gateway.records[-1]
+    assert gateway.backend.export_snapshot() == snapshot
+
+
+def test_card_text_never_replaces_complete_preview_parameter_check(
+    retail_60_gateway: ToolGateway,
+) -> None:
+    """卡片裁剪不改变提交参数核对，修改请求被拒后仍可用原请求提交并真实核验。"""
+    gateway = retail_60_gateway
+    context = CallContext(SessionContext("preview", "ming_zhu_4204"), "coordinator", "main")
+    operation = prepare_earbuds(gateway)
+    gateway.operation_content(context, operation)
+    changed = {**operation["args"], "payment_method_id": "fake-payment"}
+    with pytest.raises(BusinessError) as failure:
+        gateway.commit(context, operation["operation_id"], changed)
+    assert failure.value.code == "parameter_mismatch"
+    committed = gateway.commit(context, operation["operation_id"], operation["args"])
+    assert committed["result"] == operation["preview"]
+    assert gateway.verify_operation(context, operation["operation_id"])["verified"] is True

@@ -1,4 +1,4 @@
-"""将已核对的业务操作转换成用户可确认的中文详情。"""
+"""将已核对的准备记录与业务资料转换成用户可确认的办理摘要。"""
 
 from collections import defaultdict, deque
 from typing import Any
@@ -19,76 +19,7 @@ _ACTION_LABELS = {
     "return_delivered_order_items": "申请退货",
     "exchange_delivered_order_items": "申请换货",
 }
-_FIELD_LABELS = {
-    "order_id": "订单编号",
-    "user_id": "办理账户",
-    "reason": "取消原因",
-    "cancel_reason": "取消原因",
-    "item_ids": "商品清单",
-    "new_item_ids": "替换规格",
-    "payment_method_id": "支付方式",
-    "address": "地址",
-    "address1": "地址第一行",
-    "address2": "地址第二行",
-    "city": "城市",
-    "state": "省或州",
-    "country": "国家",
-    "zip": "邮政编码",
-    "status": "订单状态",
-    "items": "订单商品",
-    "item_changes": "本次商品变更",
-    "original_item": "原商品",
-    "replacement_item": "新规格",
-    "name": "商品名称",
-    "product_id": "商品编号",
-    "item_id": "商品规格编号",
-    "price": "价格",
-    "options": "规格",
-    "payment_history": "支付与退款明细",
-    "transaction_type": "类型",
-    "amount": "金额",
-    "return_items": "退货商品清单",
-    "return_payment_method_id": "退货退款方式",
-    "exchange_items": "换货商品清单",
-    "exchange_new_items": "换货新规格",
-    "exchange_payment_method_id": "换货差价支付方式",
-    "exchange_price_difference": "换货差价",
-}
-_STATUS_LABELS = {
-    "pending": "待发货",
-    "pending (item modified)": "待发货（商品修改后）",
-    "delivered": "已送达",
-    "cancelled": "取消",
-    "return requested": "退货申请中",
-    "exchange requested": "换货申请中",
-}
-_REASON_LABELS = {
-    "no longer needed": "不再需要（no longer needed）",
-    "ordered by mistake": "误下单（ordered by mistake）",
-}
-_PREVIEW_FIELDS = {
-    "cancel_pending_order": ("status", "cancel_reason", "payment_history"),
-    "modify_pending_order_address": ("status", "address"),
-    "modify_pending_order_items": ("status", "item_changes", "payment_history"),
-    "modify_pending_order_payment": ("status", "payment_history"),
-    "modify_user_address": ("address",),
-    "return_delivered_order_items": (
-        "status",
-        "items",
-        "return_items",
-        "return_payment_method_id",
-        "payment_history",
-    ),
-    "exchange_delivered_order_items": (
-        "status",
-        "items",
-        "exchange_items",
-        "exchange_new_items",
-        "exchange_payment_method_id",
-        "exchange_price_difference",
-        "payment_history",
-    ),
-}
+_REASON_LABELS = {"no longer needed": "不再需要", "ordered by mistake": "误下单"}
 
 
 def action_label(action: str) -> str:
@@ -103,129 +34,274 @@ def action_label(action: str) -> str:
     return _ACTION_LABELS.get(action, action)
 
 
-def operation_content(operation: dict, *, original_items: list[dict] | None = None) -> str:
-    """展示完整办理参数与对应预期结果，不将准备预览表述为已经完成。
+def operation_content(
+    operation: dict,
+    *,
+    original_user: dict,
+    original_order: dict | None = None,
+    target_items: dict[str, dict] | None = None,
+) -> str:
+    """用原业务资料解释本次办理范围、资金变化与提交后的结果。
 
     Args:
-        operation: 已核对身份、参数和状态的后端准备记录，包含 action、args
-            与 preview。金额、商品及支付方式标识保留原值；用户身份参数以
-            当前账户表达，不展示内部用户标识或准备记录的关联标识。
-        original_items: 修改待发货商品时所需的原订单条目，由网关读取当前
-            未提交订单提供；其他动作不需要传入。
+        operation: 网关已核对归属与待确认状态的完整准备记录，保留后端参数和预览。
+        original_user: 按当前身份读取的完整用户资料，用于支付方式和原默认地址。
+        original_order: 订单动作的完整原订单，用于商品成交价、原地址与付款历史。
+        target_items: 换货目标规格的查询结果，以原参数中的规格编号为键。
 
     Returns:
-        包含中文动作、办理对象、完整参数与动作相关预期结果的逐行展示文本。
-        商品修改仅列出逐项原商品与新规格，其他订单商品不进入正文；用户
-        地址操作仅展示地址预期结果，其他账户资料不进入正文。
+        中文办理摘要；商品和支付方式显示可读名称，退换货资金标注预计，
+        只有本次新增的付款退款进入正文。源记录与业务资料保持不变。
 
     Raises:
-        ValueError: 修改商品时未提供原始条目，或原条目与准备预览无法按请求配对。
+        ValueError: 缺少原订单、原条目与参数不匹配，或预览不保留原付款历史前缀。
     """
-    action = operation["action"]
-    arguments = operation["args"]
-    preview = operation["preview"]
-    target = f"订单：{arguments['order_id']}" if "order_id" in arguments else "账户：当前账户"
-    fields = _PREVIEW_FIELDS.get(action, ())
+    action, args, preview = operation["action"], operation["args"], operation["preview"]
+    target = f"订单 {args['order_id']}" if "order_id" in args else "当前账户"
+    heading = f"请确认：{action_label(action)}（{target}）"
+    if action == "modify_user_address":
+        lines = [f"地址：{_address(original_user['address'])} → {_address(preview['address'])}"]
+    else:
+        if original_order is None:
+            raise ValueError("订单办理摘要需要完整原始订单")
+        lines = _order_lines(action, args, preview, original_order, original_user, target_items)
+    return "\n".join([heading, *(f"· {line}" for line in lines)])
+
+
+def _order_lines(
+    action: str,
+    args: dict,
+    preview: dict,
+    order: dict,
+    user: dict,
+    target_items: dict[str, dict] | None,
+) -> list[str]:
+    """按订单动作组织本次变更，资金来源始终核对原付款历史。
+
+    Args:
+        action: 已准备的订单写动作名称。
+        args: 后端保存的原始办理参数。
+        preview: 后端准备出的完整预览。
+        order: 尚未提交本操作的原订单。
+        user: 当前身份的完整用户资料。
+        target_items: 换货目标规格映射，其他动作不使用。
+
+    Returns:
+        不含内部编号或字段键的办理内容行。
+
+    Raises:
+        ValueError: 付款历史、商品条目或目标规格与准备请求不匹配。
+    """
+    transactions = _new_transactions(order, preview)
+    if action == "modify_pending_order_address":
+        return [
+            f"地址：{_address(order['address'])} → {_address(preview['address'])}",
+            "提交后：订单仍为待发货",
+        ]
+    if action == "cancel_pending_order":
+        return [
+            *[f"整单商品：{_item(item)}" for item in order["items"]],
+            f"取消原因：{_REASON_LABELS[args['reason']]}",
+            *[_transaction(entry, user) for entry in transactions],
+            "提交后：订单将取消；礼品卡退款立即到账，其他退款在 5～7 个工作日到账",
+        ]
+    if action == "modify_pending_order_payment":
+        return [
+            f"订单金额：{_money(order['payment_history'][0]['amount'])}",
+            *[_transaction(entry, user) for entry in transactions],
+            "提交后：订单仍为待发货；原付款退回礼品卡立即到账，其他方式在 5～7 个工作日到账",
+        ]
     if action == "modify_pending_order_items":
-        if original_items is None:
-            raise ValueError("修改商品展示需要原始订单商品")
-        preview = {**preview, "item_changes": _item_changes(arguments, original_items, preview)}
-    expected = {key: preview[key] for key in fields if key in preview}
-    argument_text = "\n".join(_detail_lines(_translate(arguments)))
-    expected_text = "\n".join(_detail_lines(_translate(expected)))
-    return (
-        f"待确认：{action_label(action)}\n{target}\n\n"
-        f"办理内容：\n{argument_text}\n\n"
-        f"确认后预期结果：\n{expected_text}"
-    )
+        pairs = _modified_items(args, order["items"], preview)
+        return [
+            *[f"商品：{_item(old)} → {_item(new)}" for old, new in pairs],
+            *[_difference(entry, user) for entry in transactions],
+            "提交后：订单仍为待发货；商品修改后，这个订单不能再修改或取消",
+        ]
+    selected = _selected_items(order["items"], args["item_ids"])
+    if action == "return_delivered_order_items":
+        amount = sum(item["price"] for item in selected)
+        return [
+            *[f"退货商品：{_item(item)}" for item in selected],
+            f"预计退款：{_money(amount)}，退至{_payment(user, args['payment_method_id'])}",
+            "提交后：订单将进入退货申请中；您将收到说明寄回方式的邮件",
+        ]
+    if action == "exchange_delivered_order_items":
+        if target_items is None:
+            raise ValueError("换货办理摘要需要目标规格资料")
+        pairs = [
+            (old, {**target_items[new_id], "name": old["name"]})
+            for old, new_id in zip(selected, args["new_item_ids"], strict=True)
+        ]
+        difference = preview["exchange_price_difference"]
+        entry = {
+            "transaction_type": "payment" if difference > 0 else "refund",
+            "amount": abs(difference),
+            "payment_method_id": args["payment_method_id"],
+        }
+        return [
+            *[f"换货商品：{_item(old)} → {_item(new)}" for old, new in pairs],
+            _difference(entry, user, expected=True),
+            "提交后：订单将进入换货申请中；您将收到说明寄回方式的邮件，无需另下新订单",
+        ]
+    raise ValueError(f"不支持的办理摘要动作：{action}")
 
 
-def _detail_lines(value: dict | list, indent: int = 0) -> list[str]:
-    """将业务详情展开为缩进条目，保留嵌套字段、列表顺序与标量原值。
-
-    Args:
-        value: 已翻译字段的业务字典或列表。
-        indent: 当前层级的前导空格数，每深入一层增加两个空格。
-
-    Returns:
-        使用中文冒号和项目符号的文本行；复合列表逐项编号，多行文字的
-        后续行随所属条目缩进，空值显示为中文说明。
-    """
-    prefix = " " * indent
-    if not value:
-        return [f"{prefix}· 无"]
-    entries = (
-        value.items()
-        if isinstance(value, dict)
-        else (
-            (f"第 {index} 项" if isinstance(item, (dict, list)) else None, item)
-            for index, item in enumerate(value, 1)
-        )
-    )
-    lines = []
-    for label, item in entries:
-        heading = f"{prefix}· {label}：" if label is not None else f"{prefix}· "
-        if isinstance(item, (dict, list)):
-            lines.append(heading)
-            lines.extend(_detail_lines(item, indent + 2))
-            continue
-        text = "无" if item is None else "（空）" if item == "" else str(item)
-        first, *rest = text.split("\n")
-        lines.append(f"{heading}{first}")
-        lines.extend(f"{prefix}  {line}" for line in rest)
-    return lines
-
-
-def _item_changes(arguments: dict, original_items: list[dict], preview: dict) -> list[dict]:
-    """按请求顺序配对原条目与预览中相同位置的新规格，保留重复规格的成交价。
+def _new_transactions(order: dict, preview: dict) -> list[dict]:
+    """核对原付款历史前缀后，按顺序保留本次新增记录及其重复次数。
 
     Args:
-        arguments: 后端保存的修改参数，item_ids 与 new_item_ids 一一对应。
-        original_items: 未提交订单的完整商品条目，顺序与后端准备时一致。
-        preview: 后端的完整修改预览，商品替换保持原订单条目位置。
+        order: 原订单，含原付款历史。
+        preview: 准备预览，付款历史应从原历史追加而来。
 
     Returns:
-        每项含 original_item 与 replacement_item，仅覆盖请求修改的条目。
+        本次新增的付款退款记录；无新增资金记录时为空列表。
 
     Raises:
-        ValueError: 原条目或修改后预览不匹配准备请求。
+        ValueError: 预览付款历史不以完整原历史为前缀。
+    """
+    history = order["payment_history"]
+    prepared = preview["payment_history"]
+    if prepared[: len(history)] != history:
+        raise ValueError("准备预览与原始付款历史不一致")
+    return prepared[len(history) :]
+
+
+def _selected_items(items: list[dict], item_ids: list[str]) -> list[dict]:
+    """按请求选取原商品条目，重复规格逐件消耗，保留各自成交价。
+
+    Args:
+        items: 原订单的商品条目。
+        item_ids: 请求中的原规格清单，重复编号表示购买数量。
+
+    Returns:
+        与请求顺序一致的原商品条目。
+
+    Raises:
+        ValueError: 请求商品或数量不在原订单中。
+    """
+    remaining = defaultdict(deque)
+    for item in items:
+        remaining[item["item_id"]].append(item)
+    selected = []
+    for item_id in item_ids:
+        if not remaining[item_id]:
+            raise ValueError("原始订单商品与准备参数不一致")
+        selected.append(remaining[item_id].popleft())
+    return selected
+
+
+def _modified_items(args: dict, items: list[dict], preview: dict) -> list[tuple[dict, dict]]:
+    """按原订单位置配对修改商品，避免混入订单中既有的目标规格。
+
+    Args:
+        args: 原规格与新规格按位置一一对应的准备参数。
+        items: 原订单商品条目，保持购买顺序。
+        preview: 后端预览，替换条目保持原订单位置。
+
+    Returns:
+        请求修改的原、新商品条目对，重复规格保留不同成交价。
+
+    Raises:
+        ValueError: 原商品数量或预览中的目标规格与请求不符。
     """
     positions = defaultdict(deque)
-    for index, item in enumerate(original_items):
+    for index, item in enumerate(items):
         positions[item["item_id"]].append(index)
-    changes = []
-    for old_id, new_id in zip(arguments["item_ids"], arguments["new_item_ids"], strict=True):
+    pairs = []
+    for old_id, new_id in zip(args["item_ids"], args["new_item_ids"], strict=True):
         if not positions[old_id]:
             raise ValueError("原始订单商品与准备参数不一致")
         index = positions[old_id].popleft()
-        replacement = preview["items"][index]
-        if replacement["item_id"] != new_id:
+        new = preview["items"][index]
+        if new["item_id"] != new_id:
             raise ValueError("修改后商品与准备参数不一致")
-        changes.append({"original_item": original_items[index], "replacement_item": replacement})
-    return changes
+        pairs.append((items[index], new))
+    return pairs
 
 
-def _translate(value: Any, field: str | None = None) -> Any:
-    """翻译已选展示字段，递归复制结构并保留金额、清单顺序与业务标识。
+def _money(amount: float) -> str:
+    """将业务金额格式化为带货币符号的两位小数。"""
+    return f"¥{amount:.2f}"
+
+
+def _text(value: Any) -> str:
+    """把业务文字的实际换行合并为空格，保留引号和花括号。"""
+    return " ".join(str(value).splitlines())
+
+
+def _values(value: Any) -> list[str]:
+    """按原顺序提取规格值，不输出字典键或容器的序列化表示。"""
+    if isinstance(value, dict):
+        return [text for item in value.values() for text in _values(item)]
+    if isinstance(value, list):
+        return [text for item in value for text in _values(item)]
+    return [_text(value)] if value is not None and value != "" else []
+
+
+def _item(item: dict) -> str:
+    """将商品名称、规格值和该条目的单价组成可读说明。"""
+    details = " / ".join(_values(item["options"]))
+    name = _text(item["name"])
+    return f"{name}{' ' + details if details else ''}（{_money(item['price'])}）"
+
+
+def _address(address: dict) -> str:
+    """按完整地址顺序保留六项办理字段，第二行为空时明确标注。"""
+    fields = [address[key] for key in ("country", "state", "city", "address1")]
+    fields.extend([address["address2"] or "（地址第二行空）", f"邮编 {address['zip']}"])
+    return " / ".join(_text(value) for value in fields)
+
+
+def _payment(user: dict, payment_id: str) -> str:
+    """按已验证用户资料显示支付类型、卡尾号或礼品卡当前余额。
 
     Args:
-        value: 要展示的业务字段值，包含字典、列表或 JSON 标量。
-        field: 当前值对应的原字段名，供状态、原因与交易类型翻译使用。
+        user: 当前用户的完整资料，含已经核对归属的支付方式。
+        payment_id: 准备记录涉及的支付方式编号，仅用来查资料，不进入正文。
 
     Returns:
-        中文字段组成的独立结构；未知字段和标量按来源值保留，用户标识替换
-        为当前账户说明。
+        信用卡品牌与尾号、礼品卡余额或 PayPal 名称。
+
+    Raises:
+        ValueError: 用户资料中的支付类型不属于现有三种支付方式。
     """
-    if field == "user_id":
-        return "当前账户"
-    if isinstance(value, dict):
-        return {_FIELD_LABELS.get(key, key): _translate(item, key) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_translate(item) for item in value]
-    if field == "status":
-        return _STATUS_LABELS.get(value, value)
-    if field in {"reason", "cancel_reason"}:
-        return _REASON_LABELS.get(value, value)
-    if field == "transaction_type":
-        return {"payment": "付款", "refund": "退款"}.get(value, value)
-    return value
+    payment = user["payment_methods"][payment_id]
+    if payment["source"] == "gift_card":
+        return f"礼品卡（余额 {_money(payment['balance'])}）"
+    if payment["source"] == "paypal":
+        return "PayPal"
+    if payment["source"] == "credit_card":
+        brand = {"visa": "Visa", "mastercard": "Mastercard", "amex": "American Express"}.get(
+            payment["brand"].lower(), payment["brand"]
+        )
+        return f"信用卡（{_text(brand)} 尾号 {payment['last_four']}）"
+    raise ValueError("不支持的支付方式类型")
+
+
+def _transaction(entry: dict, user: dict) -> str:
+    """分别展示每笔新增付款或退款，不用净额抵消两种支付方式。"""
+    amount, payment = _money(entry["amount"]), _payment(user, entry["payment_method_id"])
+    if entry["transaction_type"] == "payment":
+        return f"付款：{amount}，从{payment}支付"
+    return f"退款：{amount}，退至{payment}"
+
+
+def _difference(entry: dict, user: dict, *, expected: bool = False) -> str:
+    """区分补款、退款与零差价，预计换货也保留选定支付方式。
+
+    Args:
+        entry: 本次差价的方向、绝对金额与支付方式。
+        user: 用于解释支付方式的当前用户资料。
+        expected: 是否为尚未结算的预计换货差价。
+
+    Returns:
+        包含差价方向、两位金额及支付方式的完整中文说明。
+    """
+    label = "预计差价" if expected else "差价"
+    amount, payment = _money(entry["amount"]), _payment(user, entry["payment_method_id"])
+    if entry["amount"] == 0:
+        return f"{label}：{amount}，无需补款或退款；差价支付方式：{payment}"
+    if entry["transaction_type"] == "payment":
+        return f"{label}：需补 {amount}，从{payment}支付"
+    return f"{label}：退款 {amount}，退至{payment}"
