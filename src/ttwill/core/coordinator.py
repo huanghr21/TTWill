@@ -39,6 +39,11 @@ PLAN_REQUIRED_NOTICE = (
 )
 
 
+def _pending_tasks_notice(unfinished: list[str]) -> str:
+    """生成仍存在可推进任务时的统一反馈，供 reply 工具与纯文本回复分支复用。"""
+    return f"任务仍需推进或判断条件：{unfinished}；先分派、补充缺失信息或撤销不再需要的条件分支"
+
+
 class UpdateTasks(BaseModel):
     """只接受任务增、改、撤提议，不接受业务完成或用户授权字段。"""
 
@@ -290,11 +295,13 @@ class Coordinator:
             return
         calls = response.message.get("tool_calls") or []
         text = response.message.get("content") or ""
+        pending_unfinished: list[str] = []
         if not calls and text.strip() and self._can_reply(state, work):
             # 模型常以纯文本回复用户；仅在 reply 工具同样会被接受时按 reply 处理。
             if state.session.user_id is not None:
                 self._reconcile(state, context)
-            if state.session.user_id is None or not self._actionable(state):
+                pending_unfinished = self._actionable(state)
+            if not pending_unfinished:
                 work.messages.append(deepcopy(response.message))
                 work.result = self._reply(
                     state, context, Reply(message=text), work.decisions, work.rounds
@@ -309,6 +316,11 @@ class Coordinator:
             work.invalid_outputs.append(deepcopy(response.message))
             feedback = PLAN_REQUIRED_NOTICE + "判定后再 reply；刚才的文本没有发送给用户。"
             self._guard("coordinator_stage", feedback)
+            work.messages.append({"role": "user", "content": feedback})
+        elif pending_unfinished:
+            work.invalid_outputs.append(deepcopy(response.message))
+            feedback = _pending_tasks_notice(pending_unfinished)
+            self._guard("coordinator_pending_tasks", feedback)
             work.messages.append({"role": "user", "content": feedback})
         elif not calls or (len(calls) > 1 and not readonly_batch):
             work.invalid_outputs.append(deepcopy(response.message))
@@ -426,9 +438,7 @@ class Coordinator:
             self._reconcile(state, context)
             unfinished = self._actionable(state)
             if unfinished:
-                raise ValueError(
-                    f"任务仍需推进或判断条件：{unfinished}；先分派、补充缺失信息或撤销不再需要的条件分支"
-                )
+                raise ValueError(_pending_tasks_notice(unfinished))
             work.result = self._reply(state, context, proposal, work.decisions, work.rounds)
             return {"replied": True}
         if name == "transfer_to_human_agents":
@@ -602,6 +612,15 @@ class Coordinator:
             "动作政策中 user needs to confirm the order id / items / reason 是核对办理信息，"
             "可以在正文中澄清；After user confirmation 指对代码卡片的确认，由独立判定器处理。"
             "改口、操作过期或跨会话恢复后必须重新展示卡片、重新确认。"
+            "任务请求字段各管一件事：instruction 写完整的办理要求和已知参数；"
+            "condition 仅写任务之间的业务依赖（例如“换货任务因缺货失败时改为退货”），"
+            "不要把用户确认（由确认卡片完成）或等待用户补充信息写进 condition；"
+            "同一订单上地址、支付修改与商品修改的先后由同单占用规则和 Skill 保证，"
+            "一般不需要写成条件。"
+            "还缺用户提供的信息导致无法准备时，把缺失项写进 missing"
+            "（例如取消原因、是否接受整单取消），"
+            "missing 非空时任务自动进入 waiting_info，可先回复询问用户、不能分派；"
+            "用户补齐信息后把信息写进 instruction 并清空 missing，任务回到 pending 或 conditional。"
             "条件保持自然语言，由你判断；条件满足时明确分派该任务，不再需要则撤销并说明原因。"
             "写任务按订单×动作类型聚合完整商品清单；同单不同动作逐个确认，先地址/支付后商品。"
             "每个任务提供完整 instruction、capability、action，订单动作还要 order_id。"

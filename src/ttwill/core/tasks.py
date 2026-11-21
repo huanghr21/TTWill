@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ttwill.gateway import (
     CAPABILITY_TOOLS,
@@ -81,10 +81,25 @@ class TaskChange(BaseModel):
     capability: str | None = None
     action: str | None = None
     order_id: str | None = None
-    instruction: str | None = None
-    condition: str | None = None
+    instruction: str | None = Field(
+        default=None,
+        description="完整的办理要求，已知参数都写进去",
+    )
+    condition: str | None = Field(
+        default=None,
+        description=(
+            "仅写任务之间的业务依赖（例如等待另一任务结果再决定办不办）；"
+            "不要写用户确认（由确认卡片完成）或需要用户提供的信息（写进 missing）"
+        ),
+    )
     reason: str | None = None
-    missing: list[str] | None = None
+    missing: list[str] | None = Field(
+        default=None,
+        description=(
+            "还缺的用户信息列表，信息不全就无法准备；非空时任务进入 waiting_info，"
+            "可先回复询问用户、不能分派；用户补齐后将信息写入 instruction 并清空 missing"
+        ),
+    )
 
     @field_validator(
         "task_id", "capability", "action", "order_id", "instruction", "condition", "reason"
@@ -316,6 +331,7 @@ class TaskStore:
         if change.operation == "add" and change.action in WRITE_TOOLS and change.order_id:
             existing = self._same_request(planned, change.order_id, change.action)
         if change.operation == "add" and existing is None:
+            missing = deepcopy(change.missing or [])
             task = Task(
                 id=uuid4().hex,
                 capability=change.capability,
@@ -323,8 +339,10 @@ class TaskStore:
                 instruction=change.instruction,
                 order_id=change.order_id,
                 condition=change.condition,
-                status="conditional" if change.condition else "pending",
-                missing=deepcopy(change.missing or []),
+                status="waiting_info"
+                if missing
+                else ("conditional" if change.condition else "pending"),
+                missing=missing,
             )
             planned[task.id] = task
             return task.id, True
@@ -375,7 +393,9 @@ class TaskStore:
             return task.id, True
         for name, value in candidate.items():
             setattr(task, name, value)
-        task.status = "conditional" if change.condition else "pending"
+        task.status = (
+            "waiting_info" if task.missing else ("conditional" if change.condition else "pending")
+        )
         task.reason = None
         return task.id, True
 

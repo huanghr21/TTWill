@@ -137,8 +137,10 @@ def test_new_tasks_generate_ids_and_isolate_snapshots(runtime: tuple) -> None:
     result = store.apply([request(missing=["取消原因"])], gateway, context)
     task = next(iter(store.tasks.values()))
     assert UUID(task.id).version == 4
-    assert task.revision == 1 and task.is_write and task.status == "pending"
-    assert result == [{"task_id": task.id, "status": "pending", "reason": None, "changed": True}]
+    assert task.revision == 1 and task.is_write and task.status == "waiting_info"
+    assert result == [
+        {"task_id": task.id, "status": "waiting_info", "reason": None, "changed": True}
+    ]
     snapshot = store.snapshot()
     snapshot[0]["missing"].append("伪造字段")
     snapshot[0]["facts"].append({"fake": True})
