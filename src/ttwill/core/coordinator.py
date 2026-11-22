@@ -623,6 +623,8 @@ class Coordinator:
             "用户补齐信息后把信息写进 instruction 并清空 missing，任务回到 pending 或 conditional。"
             "条件保持自然语言，由你判断；条件满足时明确分派该任务，不再需要则撤销并说明原因。"
             "写任务按订单×动作类型聚合完整商品清单；同单不同动作逐个确认，先地址/支付后商品。"
+            "复制已有订单或账户的地址时，按原地址的 address1、address2、city、state、country、zip "
+            "逐字段照抄，不要合并省市或房间号。"
             "每个任务提供完整 instruction、capability、action，订单动作还要 order_id。"
             "capability 从下方能力目录选择，action 使用该能力业务工具的完整名称。"
             "模型只提出任务增改撤与missing；子Agent的note是给你的备注，不是直接回复用户的正文。"

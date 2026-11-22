@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ttwill.backend import BusinessError, RetailBackend, request_key
 from ttwill.backend.arguments import ARGUMENT_MODELS, validate_arguments
-from ttwill.gateway.identifiers import normalize_arguments, normalize_order_id
+from ttwill.gateway.identifiers import normalize_arguments, normalize_order_id, validate_name_zip
 from ttwill.gateway.presentation import operation_content
 from ttwill.gateway.skills import SkillCatalog
 from ttwill.gateway.verification import verification_query, verify_business_result
@@ -309,7 +309,19 @@ class ToolGateway:
                         self._guard(False, "skill_unavailable", str(exc))
                     self._loaded.setdefault(self._instance_key(context), set()).add(skill_name)
                 elif name in IDENTITY_TOOLS:
-                    result = getattr(self.backend, name)(**arguments)
+                    if name == "find_user_id_by_name_zip":
+                        arguments = validate_name_zip(arguments)
+                    try:
+                        result = getattr(self.backend, name)(**arguments)
+                    except BusinessError as exc:
+                        if name == "find_user_id_by_name_zip" and exc.code == "identity_not_unique":
+                            raise BusinessError(
+                                "用户不存在或匹配不唯一；若姓名是用户连写给出的，"
+                                "请先核对姓、名是否拆反（中文姓名姓在前）；"
+                                "仍不对再请用户核对邮编或提供邮箱",
+                                code="identity_not_unique",
+                            ) from exc
+                        raise
                     self._guard(
                         context.session.user_id in (None, result),
                         "identity_locked",

@@ -20,8 +20,18 @@ class EmailArguments(Arguments):
 class NameZipArguments(Arguments):
     """按姓名和邮编查找唯一用户，并验证当前会话的身份。"""
 
-    first_name: str = Field(description="名")
-    last_name: str = Field(description="姓")
+    first_name: str = Field(
+        description=(
+            "名（不含姓）。中文姓名姓在前、名在后；正例：吴静 → 姓“吴”、名“静”，"
+            "司马迁 → 姓“司马”、名“迁”；反例：两栏都填“吴静”，或名填“吴静”"
+        )
+    )
+    last_name: str = Field(
+        description=(
+            "姓。中文姓名姓在前，通常一个字，复姓两个字；"
+            "正例：吴静 → 姓“吴”、名“静”；反例：两栏都填“吴静”，或姓、名填反"
+        )
+    )
     zip: str = Field(description="邮政编码")
 
 
@@ -64,11 +74,15 @@ class CancelArguments(OrderArguments):
 class AddressArguments(Arguments):
     """地址的各组成字段。"""
 
-    address1: str = Field(description="地址第一行")
-    address2: str = Field(description="地址第二行，无内容时传空字符串")
-    city: str = Field(description="城市")
-    state: str = Field(description="省或州")
-    country: str = Field(description="国家")
+    address1: str = Field(
+        description="地址第一行，只写街道和门牌号，不含省市和房号，例：“中山路224号”"
+    )
+    address2: str = Field(
+        description="地址第二行，写楼栋、单元或房间号，例：“491室”；无内容时传空字符串"
+    )
+    city: str = Field(description="城市，例：“北京市”")
+    state: str = Field(description="省、直辖市或州，例：“北京市”")
+    country: str = Field(description="国家，例：“中国”")
     zip: str = Field(description="邮政编码")
 
 

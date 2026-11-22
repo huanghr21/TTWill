@@ -6,6 +6,76 @@ from copy import deepcopy
 
 from ttwill.backend import BusinessError, RetailBackend
 
+ROOM_PATTERN = re.compile(r"(?:\d+\s*室|单元|栋|幢|号楼)")
+
+
+def validate_name_zip(args: dict) -> dict:
+    """只按参数本身校验姓名拆分格式，不查询业务库。
+
+    Args:
+        args: 已通过参数结构校验的姓名和邮编字典。
+
+    Returns:
+        通过格式检查的参数副本。
+
+    Raises:
+        BusinessError: 姓与名完全相同，或名以姓开头（全名填进了名）。
+    """
+    result = deepcopy(args)
+    first = result["first_name"].strip()
+    last = result["last_name"].strip()
+    if first and last:
+        folded_first = first.casefold()
+        folded_last = last.casefold()
+        if folded_first == folded_last:
+            raise BusinessError(
+                "姓名参数格式有误：first_name（名）与 last_name（姓）不能相同；"
+                "中文姓名姓在前、名在后，例如吴静应拆为 "
+                "last_name='吴'、first_name='静'（复姓两字）",
+                code="invalid_name_format",
+            )
+        if folded_first.startswith(folded_last):
+            raise BusinessError(
+                "姓名参数格式有误：first_name（名）不能以 last_name（姓）开头（不要把全名填进名）；"
+                "例如吴静应拆为 last_name='吴'、first_name='静'",
+                code="invalid_name_format",
+            )
+    return result
+
+
+def validate_address(args: dict) -> dict:
+    """只按参数本身校验地址字段拆分格式。
+
+    Args:
+        args: 已通过参数结构校验的订单地址或默认地址参数字典。
+
+    Returns:
+        通过格式检查的参数副本。
+
+    Raises:
+        BusinessError: address1 含完整 city/state，或含房号/楼栋/单元而 address2 为空。
+    """
+    result = deepcopy(args)
+    address1 = result["address1"].strip()
+    address2 = result["address2"].strip()
+    city = result["city"].strip()
+    state = result["state"].strip()
+    if (city and city in address1) or (state and state in address1):
+        raise BusinessError(
+            "地址格式有误：address1 不得包含城市或省份（city/state）的完整名称；"
+            "请只填写街道和门牌号，例如 address1='中山路224号'、address2='491室'、"
+            "city='北京市'、state='北京市'",
+            code="invalid_address_format",
+        )
+    if not address2 and ROOM_PATTERN.search(address1):
+        raise BusinessError(
+            "地址格式有误：address1 包含房号、楼栋或单元信息但 address2 为空；"
+            "请将街道门牌号填在 address1、将楼栋/单元/房间号拆到 address2，"
+            "例如 address1='中山路224号'、address2='491室'",
+            code="invalid_address_format",
+        )
+    return result
+
 
 def require_identifier(value: str, allowed: list[str], field: str) -> str:
     """校验一个精确标识符，并在拒绝时列出同范围的合法选择。
@@ -91,6 +161,8 @@ def normalize_arguments(
         else:
             if result == operation["args"]:
                 return result
+    if "address1" in result:
+        result = validate_address(result)
     if "payment_method_id" in result:
         require_identifier(
             result["payment_method_id"], list(user["payment_methods"]), "payment_method_id"
