@@ -201,6 +201,7 @@ def test_replay_task98_turn8_missing_allows_asking_cancel_reason(runtime, backen
         )
         yield tool("complete_plan", {})
         yield text_response(followup_question)
+        yield text_response('{"claims": []}')
 
     coordinator, state, gateway, _, _ = runtime(script, cancel_steps("#W0000001"))
     turn(coordinator, state, "取消 #W0000001")

@@ -71,6 +71,11 @@ class Task:
             self.note = ""
 
 
+DELIVERED_EXCLUSIVE_ACTIONS = frozenset(
+    {"return_delivered_order_items", "exchange_delivered_order_items"}
+)
+
+
 class TaskChange(BaseModel):
     """限定模型只能提出请求增改、撤销原因和信息缺口。"""
 
@@ -329,6 +334,13 @@ class TaskStore:
         """
         existing = None
         if change.operation == "add" and change.action in WRITE_TOOLS and change.order_id:
+            if change.action in DELIVERED_EXCLUSIVE_ACTIONS and self._delivered_conflict(
+                planned, change.order_id, change.action, is_conditional=bool(change.condition)
+            ):
+                raise BusinessError(
+                    "同一已送达订单只能退货或换货其一，请让用户选择",
+                    code="invalid_task_change",
+                )
             existing = self._same_request(planned, change.order_id, change.action)
         if change.operation == "add" and existing is None:
             missing = deepcopy(change.missing or [])
@@ -357,6 +369,17 @@ class TaskStore:
                 "同单同类诉求的条件不同，请明确合并后的条件", code="invalid_task_change"
             )
         if change.operation == "update" and change.action in WRITE_TOOLS and change.order_id:
+            if change.action in DELIVERED_EXCLUSIVE_ACTIONS and self._delivered_conflict(
+                planned,
+                change.order_id,
+                change.action,
+                task.id,
+                is_conditional=bool(change.condition),
+            ):
+                raise BusinessError(
+                    "同一已送达订单只能退货或换货其一，请让用户选择",
+                    code="invalid_task_change",
+                )
             duplicate = self._same_request(planned, change.order_id, change.action, task.id)
             if duplicate is not None:
                 raise BusinessError(
@@ -398,6 +421,45 @@ class TaskStore:
         )
         task.reason = None
         return task.id, True
+
+    @staticmethod
+    def _delivered_conflict(
+        tasks: dict[str, Task],
+        order_id: str,
+        action: str,
+        exclude: str | None = None,
+        *,
+        is_conditional: bool = False,
+    ) -> Task | None:
+        """查找同一已送达订单上与当前退货/换货互斥的有效任务。
+
+        允许在主售后任务尚未完成时登记带 condition 的条件备用分支（如换货缺货时改为退货），
+        但禁止同单同时存在两个无条件的退货与换货任务，或在一项已 done 后再建互斥任务。
+
+        Args:
+            tasks: 待检查的任务表。
+            order_id: 目标订单标识。
+            action: 当前请求的退货或换货动作名称。
+            exclude: 要跳过的任务标识；None 表示检查全部任务。
+            is_conditional: 当前变更是否带有条件（作为备用分支登记）。
+
+        Returns:
+            同单已存在且互斥的售后任务；不存在冲突时返回 None。
+        """
+        for task in tasks.values():
+            if (
+                task.id == exclude
+                or task.order_id != order_id
+                or task.action not in DELIVERED_EXCLUSIVE_ACTIONS
+                or task.action == action
+                or task.status in {"cancelled", "failed", "transferred"}
+            ):
+                continue
+            if task.status == "done":
+                return task
+            if not is_conditional and task.status != "conditional":
+                return task
+        return None
 
     @staticmethod
     def _same_request(

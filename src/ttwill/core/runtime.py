@@ -14,7 +14,6 @@ from langgraph.types import Command, interrupt
 from ttwill.core.context import ContextBudgetExceeded, ContextCompiler, context_chars
 from ttwill.core.coordinator import HANDOFF_NOTICE, ConversationState, Coordinator, TurnState
 from ttwill.core.recovery import reconcile_restored_tasks
-from ttwill.core.task_view import task_view
 from ttwill.core.tasks import Task
 from ttwill.gateway import IDENTITY_TOOLS, BusinessError, CallContext, SessionContext
 from ttwill.llm import LLMError
@@ -582,11 +581,7 @@ class PersistentRuntime:
                 thread_id=self.thread_id,
                 owner_id=state.session.user_id,
                 system_messages=work.messages[:1],
-                task_snapshot={
-                    "tasks": [task_view(task) for task in state.tasks.snapshot()],
-                    "verified": True,
-                    "transferred": state.handoff is not None,
-                },
+                task_snapshot=Coordinator.state_snapshot(state, work.user_message),
                 current_message=work.user_message,
                 current_turn=state.turn,
                 tools=self.coordinator._schemas(state, work),

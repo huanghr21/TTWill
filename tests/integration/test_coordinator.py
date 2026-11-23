@@ -128,7 +128,7 @@ def cancel_steps(order_id: str) -> list[dict]:
 
 def reply(show_task_ids: list[str] | None = None) -> dict:
     """请求回复并指定展示范围，默认展示全部待确认操作。"""
-    return tool("reply", {"message": "已全部成功办理", "show_task_ids": show_task_ids})
+    return tool("reply", {"message": "请核对以下信息", "show_task_ids": show_task_ids})
 
 
 def task_ids(state: ConversationState, *, status: str | None = None) -> list[str]:
@@ -273,7 +273,7 @@ def test_write_completes_only_after_next_turn_confirmation_and_verification(runt
     first = turn(coordinator, state, "我是 u1@example.com，请取消订单 #W0000001")
     assert first["tasks"][0]["status"] == "pending_confirm"
     assert len(first["displayed"]) == 1
-    assert first["reply"].startswith("已全部成功办理")
+    assert first["reply"].startswith("请核对以下信息")
     assert backend.export_snapshot()["orders"]["#W0000001"]["status"] == "pending"
     second = turn(coordinator, state, "好的")
     assert second["tasks"][0]["status"] == "done"
@@ -387,7 +387,7 @@ def test_multiple_orders_require_explicit_scope_and_report_partial_commit_failur
     assert tasks["#W0000001"]["status"] == "done"
     assert tasks["#W0000004"]["status"] == "failed"
     assert tasks["#W0000004"]["reason_internal"] is False
-    assert confirmed["reply"] == "已全部成功办理"
+    assert confirmed["reply"] == "请核对以下信息"
     assert len(confirmed["confirmation_results"]) == 2
     assert backend.export_snapshot()["orders"]["#W0000001"]["status"] == "cancelled"
     assert backend.export_snapshot()["orders"]["#W0000004"]["status"] == "delivered"
@@ -910,7 +910,7 @@ def test_actionable_task_cannot_reply_early_and_internal_reason_stays_hidden(run
     assert second["tasks"][0]["reason"] == task["reason"]
     assert child.requests == []
     assert first["reply"] == STOP_NOTICE
-    assert second["reply"] == "已全部成功办理"
+    assert second["reply"] == "请核对以下信息"
     for result in (first, second):
         assert task["reason"] not in result["reply"]
         assert "已经办理完成" not in result["reply"]
@@ -976,7 +976,7 @@ def test_task_change_clears_internal_reason_visibility(runtime, operation):
     assert second["tasks"][0]["reason_internal"] is False
     assert STOP_NOTICE not in second["reply"]
     if operation == "cancel":
-        assert second["reply"] == "已全部成功办理"
+        assert second["reply"] == "请核对以下信息"
         assert second["tasks"][0]["reason"] == "用户决定保留订单"
     else:
         assert second["tasks"][0]["reason"] is None
