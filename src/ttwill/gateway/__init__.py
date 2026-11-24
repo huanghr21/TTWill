@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ttwill.backend import BusinessError, RetailBackend, request_key
 from ttwill.backend.arguments import ARGUMENT_MODELS, validate_arguments
 from ttwill.gateway.identifiers import normalize_arguments, normalize_order_id, validate_name_zip
-from ttwill.gateway.presentation import operation_content
+from ttwill.gateway.presentation import format_product_details, operation_content
 from ttwill.gateway.skills import SkillCatalog
 from ttwill.gateway.verification import verification_query, verify_business_result
 from ttwill.tracing import Trace
@@ -350,6 +350,8 @@ class ToolGateway:
                     )
                     span.attrs["args"] = deepcopy(arguments)
                     result = self.backend.query(context.session.user_id, name, arguments)
+                    if name == "get_product_details":
+                        result = format_product_details(result)
             except BusinessError as exc:
                 span.attrs.update(status="failed", error_code=exc.code, reason=str(exc))
                 self.records.append(deepcopy(span.attrs))

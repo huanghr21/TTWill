@@ -193,6 +193,7 @@ class SubAgentRunner:
         system = (
             f"{capability.prompt}\n\n{self.gateway.skills.common_policy}\n\n"
             f"可用 Skill 目录：{json.dumps(catalog, ensure_ascii=False)}\n"
+            "可以一次调用多个只读业务工具，代码按顺序执行，同一次模型响应合算为 1 步。"
             "调用写工具前先加载对应 Skill。写工具只准备操作，等待用户确认后才能提交。"
             "完成查询、准备操作或发现信息缺口后，单独调用 finish，参数仅含 missing"
             "（字符串列表）和 note（供协调者参考的备注字符串）。也可返回同结构 JSON。"
@@ -232,12 +233,13 @@ class SubAgentRunner:
             if schema["function"]["name"] in capability.tools
         ] + [deepcopy(FINISH_TOOL)]
         steps = 0
+        last_write_error: tuple[str, str] | None = None
         while steps < self.max_steps:
             response = await self.llm.complete(tier, messages, tools=tools)
+            steps += 1
             messages.append(deepcopy(response.message))
             calls = response.message.get("tool_calls") or []
             if not calls:
-                steps += 1
                 try:
                     return (
                         FinishPayload.model_validate_json(response.message.get("content") or ""),
@@ -250,9 +252,6 @@ class SubAgentRunner:
                     messages.append({"role": "user", "content": reason})
                     continue
             for call in calls:
-                if steps == self.max_steps:
-                    break
-                steps += 1
                 name = call["function"]["name"]
                 try:
                     args = json.loads(call["function"]["arguments"])
@@ -267,12 +266,18 @@ class SubAgentRunner:
                     if name == "load_skill" and args.get("name") not in capability.skills:
                         raise ValueError("当前能力未声明此 Skill")
                     outcome = self.gateway.call(context, name, args)
+                    if name in WRITE_TOOLS:
+                        last_write_error = None
                 except (ValueError, BusinessError) as exc:
                     if isinstance(exc, BusinessError):
                         outcome = {"error": exc.code, "reason": str(exc)}
+                        if name in WRITE_TOOLS:
+                            last_write_error = (exc.code, str(exc))
                     else:
                         self._blocked(context, "invalid_tool_call", str(exc))
                         outcome = {"error": "invalid_tool_call", "reason": str(exc)}
+                        if name in WRITE_TOOLS:
+                            last_write_error = ("invalid_tool_call", str(exc))
                 messages.append(
                     {
                         "role": "tool",
@@ -281,6 +286,8 @@ class SubAgentRunner:
                     }
                 )
         reason = f"子 Agent 达到步骤上限 {self.max_steps}，尚未返回合法结束内容"
+        if last_write_error is not None:
+            reason = f"{reason}；最后一次写入失败（{last_write_error[0]}）：{last_write_error[1]}"
         self._blocked(context, "subagent_step_limit", reason)
         return None, steps, reason
 

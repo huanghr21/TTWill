@@ -333,15 +333,15 @@ def test_invalid_json_unknown_tool_and_business_error_each_consume_steps(runtime
 
 
 def test_batch_tools_cannot_exceed_budget_and_failed_prepare_is_rejected(runtime, backend):
-    """单个响应塞入大量调用只能执行剩余预算，已准备操作在失败时释放。"""
+    """单次响应计为 1 步，达到响应上限未结束时失败并释放已准备操作。"""
     calls = [
         ("load_skill", {"name": "cancel_pending_order"}),
         ("cancel_pending_order", {"order_id": "#W0000001", "reason": "no longer needed"}),
-    ] + [("get_order_details", {"order_id": "#W0000004"})] * 100
-    runner, fake, gateway = runtime([response(*calls)], max_steps=2)
+    ]
+    runner, fake, gateway = runtime([response(*calls)], max_steps=1)
     result = run_task(runner)
     assert result["status"] == "failed"
-    assert result["steps"] == 2
+    assert result["steps"] == 1
     assert result["facts"] == result["pending_confirmation"] == []
     assert len(fake.requests) == 1
     assert [record["kind"] for record in gateway.records] == ["call", "call", "operation", "reject"]
@@ -366,11 +366,11 @@ def test_finish_at_exact_budget_succeeds_and_same_batch_finish_is_rejected(runti
             ),
             finish(hint="订单待发货"),
         ],
-        max_steps=3,
+        max_steps=2,
     )
     result = run_task(runner, task=DispatchTask("read", "查询订单"))
     assert result["status"] == "ready"
-    assert result["steps"] == 3
+    assert result["steps"] == 2
     assert "finish 须单独调用" in fake.requests[1]["messages"][-2]["content"]
 
 

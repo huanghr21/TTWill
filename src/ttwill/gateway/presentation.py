@@ -305,3 +305,27 @@ def _difference(entry: dict, user: dict, *, expected: bool = False) -> str:
     if entry["transaction_type"] == "payment":
         return f"{label}：需补 {amount}，从{payment}支付"
     return f"{label}：退款 {amount}，退至{payment}"
+
+
+def format_product_details(product: dict) -> dict:
+    """在网关层为商品详情附加规格数量统计与逐行摘要，不修改后端原始结构。
+
+    Args:
+        product: 后端 get_product_details 返回的商品实体字典。
+
+    Returns:
+        包含原字段及新增 summary 字段的新字典；原字典不做修改。
+    """
+    enriched = dict(product)
+    variants = product.get("variants") or {}
+    total = len(variants)
+    available_count = sum(1 for variant in variants.values() if variant.get("available"))
+    lines = [f"共 {total} 个规格、有货 {available_count} 个："]
+    for item_id, variant in variants.items():
+        options = variant.get("options") or {}
+        opts_text = " / ".join(f"{key}={val}" for key, val in options.items()) or "默认规格"
+        price_text = _money(variant["price"]) if "price" in variant else "未知价格"
+        stock_text = "有货" if variant.get("available") else "缺货"
+        lines.append(f"- {item_id} | {opts_text} | {price_text} | {stock_text}")
+    enriched["summary"] = "\n".join(lines)
+    return enriched
