@@ -320,7 +320,8 @@ def format_product_details(product: dict) -> dict:
     variants = product.get("variants") or {}
     total = len(variants)
     available_count = sum(1 for variant in variants.values() if variant.get("available"))
-    lines = [f"共 {total} 个规格、有货 {available_count} 个："]
+    out_of_stock = total - available_count
+    lines = [f"有货可选 {available_count} 个（共 {total} 个规格，缺货 {out_of_stock} 个）："]
     for item_id, variant in variants.items():
         options = variant.get("options") or {}
         opts_text = " / ".join(f"{key}={val}" for key, val in options.items()) or "默认规格"

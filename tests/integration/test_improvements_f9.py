@@ -161,15 +161,25 @@ def test_product_details_summary_added_in_gateway_without_mutating_backend(
 
     via_gateway = gateway.call(context, "get_product_details", {"product_id": "1001"})
     assert "summary" in via_gateway
-    assert "共 3 个规格、有货 2 个" in via_gateway["summary"]
+    assert "有货可选 2 个（共 3 个规格，缺货 1 个）" in via_gateway["summary"]
     assert "2002 | tone=中等 / edition=专业版 | ¥1827.77 | 有货" in via_gateway["summary"]
     assert "2003 | tone=浅色 / edition=专业版 | ¥1900.00 | 缺货" in via_gateway["summary"]
 
-    # 校验两个 Skill 和协调者提示均包含选规格步骤与正反例。
+    # 校验两个 Skill 和协调者提示均包含 F10 虚构正反例与支付/删单件规则。
     exchange_skill = skill_catalog.load("after_sales", "exchange_delivered_order")["content"]
     modify_skill = skill_catalog.load("order_service", "modify_pending_order_items")["content"]
-    assert "1827.77" in exchange_skill and "1810.97" in exchange_skill
-    assert "1827.77" in modify_skill and "unchanged_item" in modify_skill
+    assert "保温杯" in exchange_skill and "原款也算候选" in exchange_skill
+    assert "尾号 1111" in exchange_skill and "只适用于退货" in exchange_skill
+    assert "保温杯" in modify_skill and "unchanged_item" in modify_skill
+    assert "不能删除单件商品" in modify_skill and "只适用于退货" in modify_skill
+
+    runner = MagicMock()
+    runner.registry.catalog.return_value = []
+    coord = Coordinator(gateway, runner, MagicMock(), max_rounds=4, judge=MagicMock())
+    prompt = coord._messages(ConversationState(context.session))[0]["content"]
+    assert "“用户明确指定具体规格”只有两种情况" in prompt
+    assert "只适用于退货" in prompt
+    assert "待发货订单不能删除单件商品" in prompt
 
 
 @pytest.mark.anyio
