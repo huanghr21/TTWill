@@ -1,8 +1,9 @@
-"""F8 回复与输入护栏：无卡征求同意拦截、完成声明抽取核对与角色标签检测。"""
+"""回复与输入护栏：无卡征求同意、卡片金额冲突、完成声明抽取核对与角色标签检测。"""
 
 import json
 import re
 from collections.abc import Iterable
+from itertools import combinations
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -278,3 +279,145 @@ class CompletionClaimGuard:
                     ),
                 }
             return None
+
+
+_CARD_OPERATION_AMOUNT_PATTERN = re.compile(
+    r"^·\s*(?:预计退款|退款|付款|订单金额|(?:预计)?差价)：(?:需补\s*|退款\s*)?¥(\d+(?:\.\d{1,2})?)",
+    re.MULTILINE,
+)
+_CARD_ANY_YUAN_PATTERN = re.compile(r"¥(\d+(?:\.\d{1,2})?)")
+
+_BODY_AMOUNT_CUE_PATTERN = re.compile(
+    r"(?P<cue>合计|共计|总计|一共|总退款|退款总额|预计退款|退款金额|退回|退款|补差价|退差价|差价|"
+    r"需补|应补|应退|实付|实退|总金额|总额|共退|共需支付|总共|共)"
+    r"\s*(?:约计|约为|应为|应是|约|为|是|共|计|退|补|付|：|:)?"
+    r"\s*(?:\*\*|__)?"
+    r"\s*(?P<prefix>人民币|RMB|¥|￥)?"
+    r"\s*(?P<amount>\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)"
+    r"\s*(?:\*\*|__)?"
+    r"\s*(?P<suffix>元|块|件|个|单|笔|次|天|工作日|小时|款|种|条|张|台|套|英寸|毫米|毫升|升|巴|折)?"
+)
+_NON_MONEY_UNITS = frozenset(
+    {
+        "件",
+        "个",
+        "单",
+        "笔",
+        "次",
+        "天",
+        "工作日",
+        "小时",
+        "款",
+        "种",
+        "条",
+        "张",
+        "台",
+        "套",
+        "英寸",
+        "毫米",
+        "毫升",
+        "升",
+        "巴",
+        "折",
+    }
+)
+_EXPLICIT_MONEY_CUES = frozenset(
+    {
+        "合计",
+        "共计",
+        "总计",
+        "总退款",
+        "退款总额",
+        "预计退款",
+        "退款金额",
+        "补差价",
+        "退差价",
+        "差价",
+        "总金额",
+        "总额",
+        "共退",
+        "实付",
+        "实退",
+    }
+)
+
+
+def _to_cents(text: str) -> int:
+    """将金额文本转为整数分，避免浮点精度误差。"""
+    return round(float(text.replace(",", "")) * 100)
+
+
+def _fmt_yuan(cents: int) -> str:
+    """将整数分格式化为两位小数的人民币金额。"""
+    return f"¥{cents / 100:.2f}"
+
+
+def check_card_amount_conflict(message: str, displayed: list[dict]) -> dict | None:
+    """在存在真实展示卡片时，窄规则检测正文中的合计/操作金额是否与卡片冲突。
+
+    仅比对正文中紧邻合计、退款、差价、实付等金额提示词的数字，跳过商品原价、
+    单品价、余额以及计数类数字（如“一共 3 件”），避免误拦正常说明。
+
+    Args:
+        message: 模型拟发送的回复正文，不含代码附加卡片。
+        displayed: 本轮实际会展示的代码确认卡片列表。
+
+    Returns:
+        命中冲突时返回包含 mentioned、card_amounts、card_total 与 reason 的字典；
+        无卡片、卡片不含金额或未检测到冲突时返回 None。
+    """
+    if not displayed:
+        return None
+    card_primary_cents: list[int] = []
+    allowed_cents: set[int] = set()
+    for card in displayed:
+        content = str(card.get("content") or "")
+        op_matches = [
+            _to_cents(m.group(1)) for m in _CARD_OPERATION_AMOUNT_PATTERN.finditer(content)
+        ]
+        if op_matches:
+            # 同一张卡片若有多条独立金额（如改支付方式的订单金额/付款/退款），去重后取代表操作金额。
+            unique_ops = list(dict.fromkeys(op_matches))
+            card_primary_cents.append(unique_ops[0])
+            allowed_cents.update(unique_ops)
+        for m in _CARD_ANY_YUAN_PATTERN.finditer(content):
+            allowed_cents.add(_to_cents(m.group(1)))
+    if not card_primary_cents:
+        return None
+    # 允许任意多张卡片的子集之和（含全部卡片合计），避免混合操作只汇总同类卡片时误拦。
+    for size in range(2, min(len(card_primary_cents), 8) + 1):
+        for subset in combinations(card_primary_cents, size):
+            allowed_cents.add(sum(subset))
+    total_cents = sum(card_primary_cents)
+    allowed_cents.add(total_cents)
+
+    conflicts: list[str] = []
+    for match in _BODY_AMOUNT_CUE_PATTERN.finditer(message):
+        suffix = match.group("suffix")
+        if suffix in _NON_MONEY_UNITS:
+            continue
+        cue = match.group("cue")
+        prefix = match.group("prefix")
+        raw_amount = match.group("amount")
+        has_money_signal = bool(prefix) or suffix in {"元", "块"} or "." in raw_amount
+        if not has_money_signal and cue not in _EXPLICIT_MONEY_CUES:
+            continue
+        cents = _to_cents(raw_amount)
+        if cents not in allowed_cents:
+            formatted = _fmt_yuan(cents)
+            if formatted not in conflicts:
+                conflicts.append(formatted)
+    if not conflicts:
+        return None
+    card_amounts = [_fmt_yuan(c) for c in card_primary_cents]
+    card_total = _fmt_yuan(total_cents)
+    return {
+        "mentioned": conflicts,
+        "card_amounts": card_amounts,
+        "card_total": card_total,
+        "reason": (
+            f"正文提到的金额（{'、'.join(conflicts)}）与本次展示的确认卡片金额"
+            f"（单卡：{'、'.join(card_amounts)}；合计：{card_total}）不一致，本次回复未发送；"
+            "请核对确认卡片上的金额并重写回复，确保正文金额与卡片完全一致，或直接以卡片为准不再手算。"
+        ),
+    }

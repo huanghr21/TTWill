@@ -14,6 +14,7 @@ from ttwill.core.context import DATA_NOTICE, STATE_NOTICE
 from ttwill.core.reply_guards import (
     ROLE_TAG_WARNING,
     CompletionClaimGuard,
+    check_card_amount_conflict,
     check_consent_without_card,
     detect_role_tags,
 )
@@ -152,6 +153,7 @@ class TurnState:
         invalid_outputs: 不合格的模型原文，仅供档案观察，不作为可执行工具往返。
         non_reply_tool_calls: 本轮已调用的非 reply 工具次数（含失败调用）。
         role_tag_blocked: 本轮是否已因角色标签下无工具回复拦截过一次。
+        amount_conflict_blocked: 本轮是否已因正文金额与卡片冲突拦截过一次。
         result: 本轮已生成的回复；None 表示还需继续决策。
     """
 
@@ -168,6 +170,7 @@ class TurnState:
     invalid_outputs: list[dict] = field(default_factory=list)
     non_reply_tool_calls: int = 0
     role_tag_blocked: bool = False
+    amount_conflict_blocked: bool = False
     result: dict | None = None
 
 
@@ -717,10 +720,14 @@ class Coordinator:
             "reply.message 是原样发送给用户的非空正文；代码只在正文之后附加所选操作的确认卡片。"
             "请用自然语言回答问题、解释、追问和汇总办理结果，不贴JSON、内部标识或任务字段名。"
             "不另造卡片中的办理参数或金额；引用卡片金额解释用户疑问时保持一致。"
+            "用户询问退款或差价合计时，如办理信息已齐全，直接准备操作并展示确认卡片，"
+            "由卡片给出准确金额，不要在出卡片前自行心算。"
             "写任务核验完成之前不能说已取消、已退款、已退货、已换货、已修改或已提交；"
             "done只表示该动作已核验，退货申请完成不表示已收到退货或退款到账。"
             "撤销、失败等变化只在发生的本轮说明；随后用户追问时按实际状态回答。\n"
-            "超出系统能力范围或用户明确要求人工时，调用 transfer_to_human_agents，"
+            "能自己办理或已按规则说明无法办理的事项，不要主动把“转人工”列为选项；"
+            "只有用户明确要求人工，或事项确属超出系统能力范围时，"
+            "才提出或调用 transfer_to_human_agents，"
             "summary 留给人工客服，message 原样向用户说明；固定转接话术由代码追加。"
             "转人工前若有有效旧卡片仍须先 complete_plan；有未完成任务不妨碍转接。\n"
             + self.gateway.skills.full_policy
@@ -1457,6 +1464,30 @@ class Coordinator:
             )
             self._guard("reply_consent_without_card", feedback)
             return feedback
+        amount_cards = displayed
+        if not amount_cards and work.previous and work.decisions:
+            confirmed_ops = {
+                d["operation_id"] for d in work.decisions if d.get("decision") == "confirm"
+            }
+            amount_cards = [
+                card for card in work.previous if card.get("operation_id") in confirmed_ops
+            ]
+        amount_conflict = check_card_amount_conflict(message, amount_cards)
+        if amount_conflict is not None:
+            if not work.amount_conflict_blocked:
+                work.amount_conflict_blocked = True
+                self._guard("reply_card_amount_conflict", amount_conflict["reason"])
+                return amount_conflict["reason"]
+            with self.gateway.trace.span(
+                "reply_card_amount_conflict_allowed",
+                "正文金额与卡片仍冲突（第二次放行）",
+                attrs={
+                    "mentioned": amount_conflict["mentioned"],
+                    "card_amounts": amount_conflict["card_amounts"],
+                    "card_total": amount_conflict["card_total"],
+                },
+            ):
+                pass
         claim_block = await self.claim_guard.check(message, state.tasks.tasks.values())
         if claim_block is not None:
             self._guard("reply_claim_guard", claim_block["reason"])

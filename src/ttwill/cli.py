@@ -233,7 +233,9 @@ def main() -> None:
     evaluate.add_argument("--config", type=Path, default=Path("config.toml"))
     evaluate.add_argument("--task-id", required=True, help="所选固定任务集中的题目标识")
     evaluate.add_argument(
-        "--dataset", choices=["retail_50", "dev_64", "dev_quick"], default="retail_50"
+        "--dataset",
+        choices=["retail_50", "dev_64", "dev_quick", "retail_114"],
+        default="retail_50",
     )
     evaluate.add_argument("--output", type=Path, required=True, help="尚不存在的尝试目录")
     evaluate.add_argument("--user-tier", default="user_simulator")
@@ -242,15 +244,33 @@ def main() -> None:
     evaluate.add_argument("--repeat", type=int, default=1)
     evaluate.add_argument("--max-steps", type=int, default=100)
     evaluate.add_argument("--timeout-seconds", type=float, default=600)
-    batch = subparsers.add_parser("evaluate-batch", help="按固定开发清单逐题运行 D 组并汇总")
+    batch = subparsers.add_parser("evaluate-batch", help="按固定题单逐题运行 D 组并汇总")
     batch.add_argument("--config", type=Path, default=Path("config.toml"))
-    batch.add_argument("--dataset", choices=["dev_64", "dev_quick"], default="dev_quick")
+    batch.add_argument(
+        "--dataset", choices=["dev_64", "dev_quick", "retail_114"], default="dev_quick"
+    )
     batch.add_argument("--output", type=Path, required=True, help="尚不存在的批量运行目录")
     batch.add_argument("--user-tier", default="user_simulator")
     batch.add_argument("--judge-tier", default="evaluator")
     batch.add_argument("--seed", type=int, default=0)
     batch.add_argument("--max-steps", type=int, default=100)
     batch.add_argument("--timeout-seconds", type=float, default=600)
+    rejudge = subparsers.add_parser(
+        "rejudge-batch", help="对已完成批次的 NL 失败项离线升级重判并生成轻量复核清单"
+    )
+    rejudge.add_argument("--config", type=Path, default=Path("config.toml"))
+    rejudge.add_argument("--batch-dir", type=Path, required=True, help="已完成批量评测目录")
+    rejudge.add_argument(
+        "--tiers",
+        nargs="+",
+        default=["pro", "flash_thinking"],
+        help="按顺序尝试的升级判分档位（默认 pro flash_thinking）",
+    )
+    rejudge.add_argument(
+        "--checklist-only",
+        action="store_true",
+        help="只生成轻量复核清单，不调用模型重判 NL 断言",
+    )
     args = parser.parse_args()
     try:
         if args.command == "demo":
@@ -305,6 +325,22 @@ def main() -> None:
                 raise SystemExit(2)
             if report["task_success_rate"] < 1:
                 raise SystemExit(1)
+        elif args.command == "rejudge-batch":
+            from ttwill.bench.rejudge import build_review_checklist, rejudge_nl_failures
+
+            rejudge_report = (
+                None
+                if args.checklist_only
+                else rejudge_nl_failures(args.config, args.batch_dir, tiers=tuple(args.tiers))
+            )
+            checklist = build_review_checklist(args.batch_dir, rejudge_report=rejudge_report)
+            print(
+                json.dumps(
+                    {"rejudge": rejudge_report, "checklist": checklist},
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
         elif args.command == "evaluate":
             from openai import APIError
 

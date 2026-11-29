@@ -72,7 +72,7 @@ def load_task_bundle(source_dir: Path, tasks_dir: Path, dataset: str) -> RetailB
     Args:
         source_dir: 含固定上游数据及来源清单的目录。
         tasks_dir: 含 dev_64.json 和冻结 dev_quick.json 的目录。
-        dataset: retail_50、dev_64 或 dev_quick。
+        dataset: retail_50、dev_64、dev_quick 或 retail_114。
 
     Returns:
         对应任务及元信息的中文数据包；manifest 记录实际任务文件摘要与任务 ID。
@@ -81,7 +81,7 @@ def load_task_bundle(source_dir: Path, tasks_dir: Path, dataset: str) -> RetailB
         FileNotFoundError: 所需来源文件或任务清单缺失。
         ValueError: 任务集名称、来源摘要、任务隔离、抽样算法或冻结清单不符合约定。
     """
-    if dataset not in {"retail_50", "dev_64", "dev_quick"}:
+    if dataset not in {"retail_50", "dev_64", "dev_quick", "retail_114"}:
         raise ValueError(f"未知任务集：{dataset}")
     bundle = load_retail_bundle(source_dir)
     if dataset == "retail_50":
@@ -107,7 +107,15 @@ def load_task_bundle(source_dir: Path, tasks_dir: Path, dataset: str) -> RetailB
     tasks = development["tasks"]
     metadata = development["metadata"]
     task_files = {"dev_64.json": _digest(raw)}
-    if dataset == "dev_quick":
+    if dataset == "retail_114":
+        combined_metadata = {**bundle.metadata, **metadata}
+        combined_tasks = sorted(
+            [*bundle.tasks, *tasks],
+            key=lambda item: int(combined_metadata[item["id"]]["canonical_task_id"]),
+        )
+        tasks = combined_tasks
+        metadata = combined_metadata
+    elif dataset == "dev_quick":
         quick_raw = (tasks_dir / "dev_quick.json").read_bytes()
         quick = json.loads(quick_raw)
         if quick["source_sha256"] != task_files["dev_64.json"]["sha256"]:

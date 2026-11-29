@@ -153,8 +153,8 @@ def run_batch(
         FileExistsError: 批次目录已存在，拒绝覆盖历史结果。
         OSError: 来源或产物读写失败，已完成的逐题记录保留。
     """
-    if dataset not in {"dev_quick", "dev_64"}:
-        raise ValueError("批量开发评测只支持 dev_quick 和 dev_64")
+    if dataset not in {"dev_quick", "dev_64", "retail_114"}:
+        raise ValueError("批量评测只支持 dev_quick、dev_64 和 retail_114")
     if type(seed) is not int or type(max_steps) is not int or max_steps < 1:
         raise ValueError("seed 必须是整数，max_steps 必须是正整数")
     if (

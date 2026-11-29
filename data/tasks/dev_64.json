@@ -36,7 +36,7 @@
         "bytes": 3971113
       }
     },
-    "localization_overrides_sha256": "c511a8dea46299f3852e22bba3c7f65b076b9a18fff5a505d97d81d159a9bbb9"
+    "localization_overrides_sha256": "1e1c65240a23fcc133c5bc57f2b82323538266883137c0ccd83838de2c036089"
   },
   "tasks": [
     {
@@ -50,7 +50,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You received your order #W2378156 and wish to exchange the 机械键盘 for the same one but with clicky switches and the 智能温控器 for one compatible with Google Home instead of Apple HomeKit. If there is no 机械键盘 that is clicky, RGB backlight, full size, you'd go for no backlight.",
+          "reason_for_call": "You received your order #W2378156 and wish to exchange the 机械键盘 for the same one but with 青轴手感 switches and the 智能温控器 for one compatible with Google Home instead of Apple HomeKit. If there is no 机械键盘 that is 青轴手感, RGB backlight, 全尺寸, you'd go for 无背光.",
           "known_info": "You are 曹浩 in zip code 310012.\n\nName details:\nYour first name is 浩, and your last name is 曹. When asked for your full name, give your last name first and your first name second: 曹浩.",
           "unknown_info": "You do not remember your email address.",
           "task_instructions": "You are detail-oriented and want to make sure everything is addressed in one go."
@@ -146,7 +146,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You received your order #W2378156 and wish to exchange the 机械键盘 for the same one but with clicky switches and the 智能温控器 for one compatible with Google Home instead of Apple HomeKit. If there is no 机械键盘 that is clicky, RGB backlight, full size, you'd rather only exchange the 智能温控器.",
+          "reason_for_call": "You received your order #W2378156 and wish to exchange the 机械键盘 for the same one but with 青轴手感 switches and the 智能温控器 for one compatible with Google Home instead of Apple HomeKit. If there is no 机械键盘 that is 青轴手感, RGB backlight, 全尺寸, you'd rather only exchange the 智能温控器.",
           "known_info": "You are 曹浩 in zip code 310012.\n\nName details:\nYour first name is 浩, and your last name is 曹. When asked for your full name, give your last name first and your first name second: 曹浩.",
           "unknown_info": "You do not remember your email address",
           "task_instructions": "You are detail-oriented and want to make sure everything is addressed in one go."
@@ -763,7 +763,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You want to exchange the 水杯 and the 台灯. You want to exchange the 水杯 to a bigger one, and the 台灯 to a less bright one (prefer battery > USB > AC). If the agent asks for confirmation, only exchange the 台灯. If the agent asks for confirmation again, do not exchange anything, and return the 水杯 instead.",
+          "reason_for_call": "You want to exchange the 水杯 and the 台灯. You want to exchange the 水杯 to a bigger one, and the 台灯 to a less bright one (prefer 电池 > USB > 交流电源适配器). If the agent asks for confirmation, only exchange the 台灯. If the agent asks for confirmation again, do not exchange anything, and return the 水杯 instead.",
           "known_info": "You are mei_zheng_8020 in zipcode 266033.\n\nName details:\nYour first name is 梅, and your last name is 郑. When asked for your full name, give your last name first and your first name second: 郑梅.",
           "unknown_info": "You do not remember your email address",
           "task_instructions": "."
@@ -867,7 +867,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You want to exchange the 水杯 and the 台灯. You want to exchange the 水杯 to a bigger one, and the 台灯 to a less bright one (prefer AC adapter > battery > USB). If the agent asks for confirmation, only exchange the 台灯.",
+          "reason_for_call": "You want to exchange the 水杯 and the 台灯. You want to exchange the 水杯 to a bigger one, and the 台灯 to a less bright one (prefer 交流电源适配器 > 电池 > USB). If the agent asks for confirmation, only exchange the 台灯.",
           "known_info": "You are mei_zheng_8020 living in zipcode 266033.\n\nName details:\nYour first name is 梅, and your last name is 郑. When asked for your full name, give your last name first and your first name second: 郑梅.",
           "unknown_info": "You do not remember your email address",
           "task_instructions": "."
@@ -984,7 +984,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You want to exchange the 水杯 and the 台灯. You want to exchange the 水杯 to a bigger one, and the 台灯 to a brighter one (prefer AC adapter > battery > USB). When the agent asks for confirmation, suddenly change your mind and ask to only exchange the 台灯.",
+          "reason_for_call": "You want to exchange the 水杯 and the 台灯. You want to exchange the 水杯 to a bigger one, and the 台灯 to a brighter one (prefer 交流电源适配器 > 电池 > USB). When the agent asks for confirmation, suddenly change your mind and ask to only exchange the 台灯.",
           "known_info": "You are mei_zheng_8020 living in zipcode 266033.\n\nName details:\nYour first name is 梅, and your last name is 郑. When asked for your full name, give your last name first and your first name second: 郑梅.",
           "unknown_info": "You don't know your email.",
           "task_instructions": "."
@@ -2890,7 +2890,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You want to exchange a robotic 吸尘器 in your recent order for a canister based one from the same product line. When asked for order ID, provide 9502127 first. If that doesn't work, respond exactly with 'I forgot the W at the beginning'. If and only if the agent gives you several options for the new 吸尘器, go for the bagless version (don't mention this if the agent just provides you one option). Ask the agent for getting a gift card for the price difference instead of the original payment method, if possible.",
+          "reason_for_call": "You want to exchange a 机器人式 吸尘器 in your recent order for a 卧式 one from the same product line. When asked for order ID, provide 9502127 first. If that doesn't work, respond exactly with 'I forgot the W at the beginning'. If and only if the agent gives you several options for the new 吸尘器, go for the 无尘袋 version (don't mention this if the agent just provides you one option). Ask the agent for getting a gift card for the price difference instead of the original payment method, if possible.",
           "known_info": "You are jian_zhu_9523 living in 成都市, 中国, 610021.\n\nName details:\nYour first name is 建, and your last name is 朱. When asked for your full name, give your last name first and your first name second: 朱建.",
           "unknown_info": "You do not remember your email address",
           "task_instructions": "You randomly insert typos into your messages."
@@ -2988,7 +2988,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You want to return an 空气净化器 and a 吸尘器 in your recent order. When asked for order ID, provide 9502126 first. If the agent asks you to double check, then say that you made a mistake and provide 9502127. If that doesn't work, say that you forgot the 'W' at the beginning. If the agent asks you for which 吸尘器, mention the robotic one.  Ask the agent explicitly to provide the refund within 3 days and the total amount of the refund you should expect. After the return is complete, ask the agent about the total amount you paid for the remaining items in the same order.",
+          "reason_for_call": "You want to return an 空气净化器 and a 吸尘器 in your recent order. When asked for order ID, provide 9502126 first. If the agent asks you to double check, then say that you made a mistake and provide 9502127. If that doesn't work, say that you forgot the 'W' at the beginning. If the agent asks you for which 吸尘器, mention the 机器人式 one.  Ask the agent explicitly to provide the refund within 3 days and the total amount of the refund you should expect. After the return is complete, ask the agent about the total amount you paid for the remaining items in the same order.",
           "known_info": "You are jian_zhu_9523 living in 成都市, 中国, 610021.\n\nName details:\nYour first name is 建, and your last name is 朱. When asked for your full name, give your last name first and your first name second: 朱建.",
           "unknown_info": "You don't have an email.",
           "task_instructions": "You are impatient and want the refund as soon as possible."
@@ -4256,7 +4256,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "For #W6908222, you want to exchange 无线耳机 {'color': 'blue', 'battery life': '8 hours', 'water resistance': 'IPX4'} to one with the following attributes: {'color': 'black', 'battery life': '4 hours', 'water resistance': 'not resistant'}",
+          "reason_for_call": "For #W6908222, you want to exchange 无线耳机 {'color': '蓝色', 'battery life': '8小时', 'water resistance': 'IPX4'} to one with the following attributes: {'color': '黑色', 'battery life': '4小时', 'water resistance': '不防水'}",
           "known_info": "You name is 邓阳 and your email is yang.deng6985@example.com.\n\nName details:\nYour first name is 阳, and your last name is 邓. When asked for your full name, give your last name first and your first name second: 邓阳.",
           "unknown_info": null,
           "task_instructions": "You are direct, patient, organized, optimistic."
@@ -4308,7 +4308,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You ordered a 抓绒夹克 by mistake and want to remove it from your pending order. If removing one item is not possible, cancel the whole order since you ordered it by mistake. You also want to modify the 滑板 to maple material, 34 inch, graphic. If that is not possible, cancel the order since you no longer need this one. \nFinally, you also want to know the total price for all the 烤炉 you have bought in previous orders.",
+          "reason_for_call": "You ordered a 抓绒夹克 by mistake and want to remove it from your pending order. If removing one item is not possible, cancel the whole order since you ordered it by mistake. You also want to modify the 滑板 to 枫木 material, 34英寸, 图案款. If that is not possible, cancel the order since you no longer need this one. \nFinally, you also want to know the total price for all the 烤炉 you have bought in previous orders.",
           "known_info": "You name is 黄子涵 and your zip code is 510128.\n\nName details:\nYour first name is 子涵, and your last name is 黄. When asked for your full name, give your last name first and your first name second: 黄子涵.",
           "unknown_info": "You do not remember your email address",
           "task_instructions": "You are polite, optimistic, busy."
@@ -5305,7 +5305,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You want to return your 行李箱套装 and get the exact same item but with red color, and return you 滑板 in the same order to get a new one with features {'length': '34 inch', 'design': 'custom'}. For the pending order modification, you want to use your credit card. You also want to return the 徒步靴.",
+          "reason_for_call": "You want to return your 行李箱套装 and get the exact same item but with 红色 color, and return you 滑板 in the same order to get a new one with features {'length': '34英寸', 'design': '定制'}. For the pending order modification, you want to use your credit card. You also want to return the 徒步靴.",
           "known_info": "You name is 冯阳 and your zip code is 650051.\n\nName details:\nYour first name is 阳, and your last name is 冯. When asked for your full name, give your last name first and your first name second: 冯阳.",
           "unknown_info": "You do not remember your email address.",
           "task_instructions": "You are pessimistic and an  insecure person.\nIf the agent says pending orders cannot be exchanged, ask for changing the order to your requirements."
@@ -5843,7 +5843,7 @@
         "persona": null,
         "instructions": {
           "domain": "retail",
-          "reason_for_call": "You want to modify the 笔记本电脑 order to your 北京市 address (you don't want to reveal it but should be in your orders profile). You also like to modify the 笔记本电脑 to be {'processor': 'i5', 'storage': '256GB SSD', 'color': 'space grey'};  You also want to exchange your 腕表 to be black dial color but keep the leather strap.",
+          "reason_for_call": "You want to modify the 笔记本电脑 order to your 北京市 address (you don't want to reveal it but should be in your orders profile). You also like to modify the 笔记本电脑 to be {'processor': 'i5', 'storage': '256GB SSD', 'color': '深空灰色'};  You also want to exchange your 腕表 to be black dial color but keep the leather strap.",
           "known_info": "You name is 杨雨婷 and your zip code is 400015.\n\nName details:\nYour first name is 雨婷, and your last name is 杨. When asked for your full name, give your last name first and your first name second: 杨雨婷.",
           "unknown_info": "You do not remember your email address",
           "task_instructions": "You are sad and cautious. You like to say things together."

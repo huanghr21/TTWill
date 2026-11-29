@@ -1,7 +1,7 @@
 {
   "name": "dev_quick",
   "source_dataset": "dev_64",
-  "source_sha256": "24da660b28c65f2fbc8454769c3ece409dcc7715f8c2dd21c47d937965becfed",
+  "source_sha256": "e249f11d27cba87bbb7f2c17225e235ce121f83322b2a596ad0fddbe608106a1",
   "algorithm": "write-type-count-sha256-v1",
   "seed": 0,
   "size": 20,
