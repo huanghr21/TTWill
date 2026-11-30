@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from collections import defaultdict, deque
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from uuid import uuid4
@@ -722,6 +723,9 @@ class Coordinator:
             "不另造卡片中的办理参数或金额；引用卡片金额解释用户疑问时保持一致。"
             "用户询问退款或差价合计时，如办理信息已齐全，直接准备操作并展示确认卡片，"
             "由卡片给出准确金额，不要在出卡片前自行心算。"
+            "已核验完成的退货或取消退款总额由代码汇总在权威状态的 "
+            "verified_refund_summary.total 中，"
+            "向用户说明累计退款合计时直接引用该数值，不要自行心算。"
             "写任务核验完成之前不能说已取消、已退款、已退货、已换货、已修改或已提交；"
             "done只表示该动作已核验，退货申请完成不表示已收到退货或退款到账。"
             "撤销、失败等变化只在发生的本轮说明；随后用户追问时按实际状态回答。\n"
@@ -735,6 +739,72 @@ class Coordinator:
             + json.dumps(self.runner.registry.catalog(), ensure_ascii=False)
         )
         return [{"role": "system", "content": prompt}, *deepcopy(state.history)]
+
+    @staticmethod
+    def _verified_refund_summary(state: ConversationState) -> dict | None:
+        """汇总本会话已提交且核验通过的退货与取消退款金额，避免模型跨单心算。
+
+        Args:
+            state: 当前会话的可信任务状态，仅统计 status == 'done' 且最近一次核验通过的
+                return_delivered_order_items 与 cancel_pending_order 任务。
+
+        Returns:
+            包含逐笔明细 items 与累计总额 total（¥两位小数）的字典；无已核验退款时返回 None。
+        """
+        items: list[dict[str, str | None]] = []
+        total_cents = 0
+        for task in state.tasks.tasks.values():
+            if task.status != "done" or task.action not in {
+                "return_delivered_order_items",
+                "cancel_pending_order",
+            }:
+                continue
+            verification = next(
+                (fact["verification"] for fact in reversed(task.facts) if "verification" in fact),
+                {},
+            )
+            if verification.get("verified") is not True:
+                continue
+            commit_op = next(
+                (
+                    act["result"]
+                    for act in reversed(task.actions)
+                    if act.get("kind") == "commit" and isinstance(act.get("result"), dict)
+                ),
+                None,
+            )
+            if commit_op is None:
+                continue
+            preview = commit_op.get("preview") or {}
+            args = commit_op.get("args") or {}
+            if task.action == "return_delivered_order_items":
+                by_id: dict[str, deque[dict]] = defaultdict(deque)
+                for order_item in preview.get("items") or []:
+                    by_id[order_item["item_id"]].append(order_item)
+                cents = 0
+                for item_id in args.get("item_ids") or []:
+                    if by_id[item_id]:
+                        cents += round(float(by_id[item_id].popleft()["price"]) * 100)
+            else:
+                cents = sum(
+                    round(float(tx["amount"]) * 100)
+                    for tx in (preview.get("payment_history") or [])
+                    if tx.get("transaction_type") == "refund"
+                )
+            if cents <= 0:
+                continue
+            total_cents += cents
+            items.append(
+                {
+                    "task_id": task.id,
+                    "order_id": task.order_id,
+                    "action": task.action,
+                    "amount": f"¥{cents / 100:.2f}",
+                }
+            )
+        if not items:
+            return None
+        return {"items": items, "total": f"¥{total_cents / 100:.2f}"}
 
     @staticmethod
     def state_snapshot(state: ConversationState, user_message: str) -> dict:
@@ -752,6 +822,9 @@ class Coordinator:
             "verified": state.session.user_id is not None,
             "transferred": state.handoff is not None,
         }
+        refund_summary = Coordinator._verified_refund_summary(state)
+        if refund_summary is not None:
+            payload["verified_refund_summary"] = refund_summary
         if detect_role_tags(user_message):
             payload["input_warning"] = ROLE_TAG_WARNING
         return payload

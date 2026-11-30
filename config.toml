@@ -50,3 +50,12 @@ api_key_env = "TTWILL_API_KEY"
 [models.pro.parameters]
 # 开启思考模式，仅用于 #16 离线 NL 断言首次升级重判，不影响官方原分。
 thinking = { type = "enabled" }
+
+[models.user_simulator]
+model = "deepseek-v4-pro"
+base_url = "https://api.deepseek.com"
+api_key_env = "TTWILL_API_KEY"
+
+[models.user_simulator.parameters]
+# 开启思考模式用于官方模拟用户，降低确认与 ###STOP### 同条截断和人设跑偏。
+thinking = { type = "enabled" }

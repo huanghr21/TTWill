@@ -281,7 +281,92 @@ def test_coordinator_prompt_contains_f11_rules(tmp_path: Path, skill_catalog: Sk
     prompt = coordinator._messages(state)[0]["content"]
     assert "不要主动把“转人工”列为选项" in prompt
     assert "不要在出卡片前自行心算" in prompt
+    assert "verified_refund_summary.total" in prompt
     backend.close()
+
+
+def test_state_snapshot_computes_verified_refund_summary() -> None:
+    """已核验通过的退货与取消退款由代码按整数分精确汇总到 verified_refund_summary。"""
+    from ttwill.core.tasks import Task
+
+    state = ConversationState(session=SessionContext(session_id="s-ref", user_id="u1"))
+    state.tasks.tasks["t1"] = Task(
+        id="t1",
+        capability="after_sales",
+        action="return_delivered_order_items",
+        order_id="#W1",
+        instruction="退货1",
+        status="done",
+        actions=[
+            {
+                "kind": "commit",
+                "result": {
+                    "args": {"order_id": "#W1", "item_ids": ["i1"]},
+                    "preview": {"items": [{"item_id": "i1", "price": 1405.60}]},
+                },
+            }
+        ],
+        facts=[{"verification": {"verified": True}}],
+    )
+    state.tasks.tasks["t2"] = Task(
+        id="t2",
+        capability="after_sales",
+        action="return_delivered_order_items",
+        order_id="#W2",
+        instruction="退货2",
+        status="done",
+        actions=[
+            {
+                "kind": "commit",
+                "result": {
+                    "args": {"order_id": "#W2", "item_ids": ["i2", "i3"]},
+                    "preview": {
+                        "items": [
+                            {"item_id": "i2", "price": 674.45},
+                            {"item_id": "i3", "price": 1353.66},
+                        ]
+                    },
+                },
+            }
+        ],
+        facts=[{"verification": {"verified": True}}],
+    )
+    state.tasks.tasks["t3"] = Task(
+        id="t3",
+        capability="order_service",
+        action="cancel_pending_order",
+        order_id="#W3",
+        instruction="取消3",
+        status="done",
+        actions=[
+            {
+                "kind": "commit",
+                "result": {
+                    "args": {"order_id": "#W3", "reason": "no longer needed"},
+                    "preview": {
+                        "payment_history": [
+                            {"transaction_type": "payment", "amount": 2995.30},
+                            {"transaction_type": "refund", "amount": 2995.30},
+                        ]
+                    },
+                },
+            }
+        ],
+        facts=[{"verification": {"verified": True}}],
+    )
+    # 未核验/待确认任务不计入
+    state.tasks.tasks["t4"] = Task(
+        id="t4",
+        capability="after_sales",
+        action="return_delivered_order_items",
+        order_id="#W4",
+        instruction="未核验",
+        status="pending_confirm",
+    )
+    snap = Coordinator.state_snapshot(state, "一共退多少钱？")
+    summary = snap["verified_refund_summary"]
+    assert summary["total"] == "¥6429.01"
+    assert [item["amount"] for item in summary["items"]] == ["¥1405.60", "¥2028.11", "¥2995.30"]
 
 
 def test_retail_114_bundle_loads_all_tasks_in_canonical_order() -> None:
