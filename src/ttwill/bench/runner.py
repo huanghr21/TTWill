@@ -397,7 +397,14 @@ def run_single(
                 )
                 with trace.span("session", "官方单题对话与终态判分"):
                     with trace.span("simulation", "官方用户模拟"), user_callback.capture():
-                        simulation = orchestrator.run()
+                        try:
+                            simulation = orchestrator.run()
+                        except ValueError as exc:
+                            if "UserMessage must have either content or tool_calls" in str(exc):
+                                raise EvaluationIncompleteError(
+                                    "模拟用户模型返回空响应，保留本次尝试待补跑"
+                                ) from exc
+                            raise
                     _write_json(output / "simulation.json", simulation.model_dump(mode="json"))
                     report["termination_reason"] = simulation.termination_reason.value
                     _require_finished_calls(output)

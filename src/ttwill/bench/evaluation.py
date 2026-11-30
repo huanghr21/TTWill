@@ -111,16 +111,35 @@ def _configured_nl_evaluator(
                 "        \n        expectedOutcomes:\n"
                 f"        {nl_assertions}\n        "
             )
-            response = generate(
-                model=model,
-                messages=[
-                    SystemMessage(role="system", content=NL_SYSTEM_PROMPT),
-                    UserMessage(role="user", content=user_prompt),
-                ],
-                call_name="nl_assertions_eval",
-                **model_args,
-            )
-            data = json.loads(response.content)
+            last_error: Exception | None = None
+            data: dict[str, Any] | None = None
+            for _ in range(3):
+                response = generate(
+                    model=model,
+                    messages=[
+                        SystemMessage(role="system", content=NL_SYSTEM_PROMPT),
+                        UserMessage(role="user", content=user_prompt),
+                    ],
+                    call_name="nl_assertions_eval",
+                    **model_args,
+                )
+                raw = (response.content or "").strip()
+                if raw.startswith("```"):
+                    lines = raw.splitlines()
+                    if len(lines) >= 3 and lines[-1].strip().startswith("```"):
+                        raw = "\n".join(lines[1:-1]).strip()
+                try:
+                    parsed = json.loads(raw)
+                    if not isinstance(parsed, dict):
+                        raise ValueError("NL 判分响应不是 JSON 对象")
+                    data = parsed
+                    break
+                except (json.JSONDecodeError, ValueError) as exc:
+                    last_error = exc
+            if data is None:
+                raise EvaluationIncompleteError(
+                    f"自然语言判分模型返回空响应或非法 JSON：{last_error}"
+                ) from last_error
             return [
                 NLAssertionCheck(
                     nl_assertion=result["expectedOutcome"],
