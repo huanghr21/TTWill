@@ -81,13 +81,14 @@ def load_task_bundle(source_dir: Path, tasks_dir: Path, dataset: str) -> RetailB
         FileNotFoundError: 所需来源文件或任务清单缺失。
         ValueError: 任务集名称、来源摘要、任务隔离、抽样算法或冻结清单不符合约定。
     """
-    if dataset not in {"retail_50", "dev_64", "dev_quick", "retail_114", "stress_8"}:
+    if dataset not in {"retail_50", "dev_64", "dev_quick", "retail_114", "stress_8", "stress_10"}:
         raise ValueError(f"未知任务集：{dataset}")
     bundle = load_retail_bundle(source_dir)
     if dataset == "retail_50":
         return bundle
-    if dataset == "stress_8":
-        stress_raw = (tasks_dir / "stress_8.json").read_bytes()
+    if dataset in {"stress_8", "stress_10"}:
+        fname = f"{dataset}.json"
+        stress_raw = (tasks_dir / fname).read_bytes()
         stress = json.loads(stress_raw)
         if stress.get("source_commit") != bundle.manifest["commit"]:
             raise ValueError("边界压力集来源提交与中文数据包不一致")
@@ -95,9 +96,9 @@ def load_task_bundle(source_dir: Path, tasks_dir: Path, dataset: str) -> RetailB
         stress_meta = stress["metadata"]
         manifest = {
             **bundle.manifest,
-            "subset": "stress_8",
+            "subset": dataset,
             "stress_version": stress.get("version"),
-            "task_files": {"stress_8.json": _digest(stress_raw)},
+            "task_files": {fname: _digest(stress_raw)},
             "task_ids": [task["id"] for task in stress_tasks],
         }
         return replace(bundle, tasks=stress_tasks, metadata=stress_meta, manifest=manifest)

@@ -157,8 +157,10 @@ def run_batch(
         OSError: 来源或产物读写失败，已完成的逐题记录保留。
     """
     validate_group(group)
-    if dataset not in {"retail_50", "dev_quick", "dev_64", "retail_114", "stress_8"}:
-        raise ValueError("批量评测只支持 retail_50、dev_quick、dev_64、retail_114 和 stress_8")
+    if dataset not in {"retail_50", "dev_quick", "dev_64", "retail_114", "stress_8", "stress_10"}:
+        raise ValueError(
+            "批量评测只支持 retail_50、dev_quick、dev_64、retail_114、stress_8 和 stress_10"
+        )
     if type(seed) is not int or type(max_steps) is not int or max_steps < 1:
         raise ValueError("seed 必须是整数，max_steps 必须是正整数")
     if (
