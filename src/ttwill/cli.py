@@ -234,7 +234,7 @@ def main() -> None:
     evaluate.add_argument("--task-id", required=True, help="所选固定任务集中的题目标识")
     evaluate.add_argument(
         "--dataset",
-        choices=["retail_50", "dev_64", "dev_quick", "retail_114"],
+        choices=["retail_50", "dev_64", "dev_quick", "retail_114", "stress_8"],
         default="retail_50",
     )
     evaluate.add_argument(
@@ -254,7 +254,7 @@ def main() -> None:
     batch.add_argument("--config", type=Path, default=Path("config.toml"))
     batch.add_argument(
         "--dataset",
-        choices=["retail_50", "dev_64", "dev_quick", "retail_114"],
+        choices=["retail_50", "dev_64", "dev_quick", "retail_114", "stress_8"],
         default="dev_quick",
     )
     batch.add_argument(
