@@ -233,7 +233,14 @@ def test_previous_display_requires_plan_before_dispatch_or_reply(runtime, backen
     assert len(second["confirmation_results"]) == 1
     assert len(guards(gateway)) == 2
     names = {schema["function"]["name"] for schema in fake.requests[4]["tools"]}
-    assert "complete_plan" in names and not {"reply", "dispatch_tasks"} & names
+    # 验证后工具列表保持稳定以命中 KV Cache，阶段约束改由权威状态提醒与执行护栏严格拦截。
+    assert {"complete_plan", "reply", "dispatch_tasks", "transfer_to_human_agents"} <= names
+    assert (
+        json.loads(fake.requests[4]["messages"][-1]["content"].split("：", 1)[1])[
+            "requires_complete_plan"
+        ]
+        is True
+    )
 
 
 def test_cancelled_previous_operation_no_longer_requires_plan(runtime, backend):

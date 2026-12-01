@@ -143,16 +143,14 @@ class SingleAgentTaskCoordinator(Coordinator):
         }
 
     def _schemas(self, state: ConversationState, work: TurnState) -> list[dict]:
-        """按身份与计划阶段开放单 Agent 业务工具与协调工具，不开放提交工具。"""
+        """按身份开放固定单 Agent 工具集以稳定 KV Cache，阶段约束由执行护栏严格拦截。"""
         context = CallContext(state.session, "single_agent", work.instance_id)
-        requires_plan = self._requires_plan(state, work)
         gateway_schemas = self.gateway.schemas(context)
         tools: list[dict[str, Any]] = []
         for schema in gateway_schemas:
             name = schema["function"]["name"]
             if name in WRITE_TOOLS:
-                if not requires_plan:
-                    tools.append(self._write_tool_schema(name))
+                tools.append(self._write_tool_schema(name))
             else:
                 tools.append(schema)
 
@@ -161,14 +159,12 @@ class SingleAgentTaskCoordinator(Coordinator):
             "transfer_to_human_agents": TransferToHumanAgents,
         }
         if state.session.user_id is not None:
-            coord_models = {"update_tasks": UpdateTasks}
-            if not work.confirmed:
-                coord_models["complete_plan"] = SingleAgentCompletePlan
-            if not requires_plan:
-                coord_models.update(
-                    reply=Reply,
-                    transfer_to_human_agents=TransferToHumanAgents,
-                )
+            coord_models = {
+                "update_tasks": UpdateTasks,
+                "complete_plan": SingleAgentCompletePlan,
+                "reply": Reply,
+                "transfer_to_human_agents": TransferToHumanAgents,
+            }
         for name, model in coord_models.items():
             tools.append(
                 {

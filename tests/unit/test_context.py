@@ -98,15 +98,15 @@ def test_small_context_keeps_exact_inputs_without_model_call(runtime):
     add_message(archive, "current", "当前只改地址，不要取消订单", 3)
     snapshot = [{"id": "t", "status": "pending_confirm"}]
     result = compile_context(compiler, task_snapshot=snapshot)
-    assert [item["content"] for item in result[:3]] == [
+    assert [item["content"] for item in result[:4]] == [
         "稳定系统提示",
+        DATA_NOTICE + "[]",
         "用户最初的话",
         "上一轮回复",
     ]
-    assert result[-2]["content"] == STATE_NOTICE + '[{"id":"t","status":"pending_confirm"}]'
-    assert result[-3] == {"role": "system", "content": DATA_NOTICE + "[]"}
-    assert result[-1] == {"role": "user", "content": "当前只改地址，不要取消订单"}
-    result[-2]["content"] = "外部改动"
+    assert result[-2] == {"role": "user", "content": "当前只改地址，不要取消订单"}
+    assert result[-1]["content"] == STATE_NOTICE + '[{"id":"t","status":"pending_confirm"}]'
+    result[-1]["content"] = "外部改动"
     assert snapshot == [{"id": "t", "status": "pending_confirm"}]
     assert not fake.requests
 
@@ -188,8 +188,10 @@ def test_summary_reads_only_dialogue_and_preserves_current_tool_exchange(runtime
     )
 
     assert len(fake.requests) == 1
-    assert messages[1]["content"] == SUMMARY_NOTICE + "\n此前已查询第一笔订单。"
-    assert messages[-2:] == [current_call, current_result]
+    assert messages[1]["content"].startswith(DATA_NOTICE)
+    assert messages[2]["content"] == SUMMARY_NOTICE + "\n此前已查询第一笔订单。"
+    assert messages[-3:-1] == [current_call, current_result]
+    assert messages[-1]["content"].startswith(STATE_NOTICE)
     assert "真实用户近期原话" in str(messages)
     assert "近期内部错误噪声" not in str(messages)
     assert "old-call" not in json.dumps(messages)
@@ -206,7 +208,7 @@ def test_summary_reads_only_dialogue_and_preserves_current_tool_exchange(runtime
 
 
 def test_business_data_has_fixed_position_and_cannot_change_input(runtime):
-    """业务数据置于实际对话之后和权威快照之前，明确本轮新结果优先。"""
+    """业务数据前置稳定在系统提示后、权威快照置于尾部以保持 KV Cache 前缀稳定。"""
     compiler, archive, fake = runtime()
     add_message(archive, "old", "用户历史原话", 1)
     add_message(archive, "recent", "已展示历史卡片", 2, "assistant")
@@ -215,20 +217,20 @@ def test_business_data_has_fixed_position_and_cannot_change_input(runtime):
     result = compile_context(compiler, business_data=data, current_messages=current)
     assert [message["role"] for message in result] == [
         "system",
+        "system",
         "user",
         "assistant",
-        "system",
-        "system",
         "user",
         "tool",
+        "system",
     ]
-    assert result[3]["content"].startswith(DATA_NOTICE)
-    assert json.loads(result[3]["content"][len(DATA_NOTICE) :]) == data
-    assert "本轮工具返回的新结果优先" in result[3]["content"]
-    assert result[4]["content"].startswith(STATE_NOTICE)
-    assert result[-1] == current[0]
-    result[3]["content"] = "外部改动"
-    result[-1]["content"] = "外部改动"
+    assert result[1]["content"].startswith(DATA_NOTICE)
+    assert json.loads(result[1]["content"][len(DATA_NOTICE) :]) == data
+    assert "本轮工具返回的新结果优先" in result[1]["content"]
+    assert result[-2] == current[0]
+    assert result[-1]["content"].startswith(STATE_NOTICE)
+    result[1]["content"] = "外部改动"
+    result[-2]["content"] = "外部改动"
     assert data[0]["data"]["status"] == "pending"
     assert current[0]["content"] == "新状态：delivered"
     assert not fake.requests
@@ -242,7 +244,7 @@ def test_summary_is_single_call_marked_reference_and_reused(runtime):
     add_message(archive, "old1", "历史需求" * 300, 1)
     add_message(archive, "recent2", "近期话", 2)
     first = compile_context(compiler)
-    assert first[1]["content"].startswith(SUMMARY_NOTICE)
+    assert first[2]["content"].startswith(SUMMARY_NOTICE)
     assert len(fake.requests) == 1
     assert "pending_confirm" not in fake.requests[0]["messages"][-1]["content"]
     assert "当前只改地址" not in fake.requests[0]["messages"][-1]["content"]
@@ -254,7 +256,7 @@ def test_summary_is_single_call_marked_reference_and_reused(runtime):
         "thread", "u1", "internal-late", {"role": "assistant", "content": "内部错误" * 500}, turn=1
     )
     second = compile_context(compiler, current_turn=4)
-    assert second[1] == first[1]
+    assert second[2] == first[2]
     assert "近期话" in str(second)
     assert "最新一轮话" in str(second)
     assert len(fake.requests) == 1
@@ -382,3 +384,56 @@ def test_invalid_context_limits_are_rejected(runtime, budget, recent):
     """上下文预算必须为正整数，近期轮数必须为非负整数。"""
     with pytest.raises(ValueError):
         runtime(budget=budget, recent=recent)
+
+
+def test_kv_cache_prefix_remains_stable_across_rounds_and_turns(runtime):
+    """业务数据稳定时，同轮状态更新与跨轮新对话均不改变此前所有消息前缀。"""
+    compiler, archive, _ = runtime()
+    data = [{"type": "order", "id": "#W1", "read_turn": 1, "result": {"status": "pending"}}]
+    add_message(archive, "u1", "第一轮问题", 1)
+    add_message(archive, "a1", "第一轮回复", 1, "assistant")
+
+    r1 = compile_context(
+        compiler,
+        current_turn=2,
+        current_message="第二轮问题",
+        business_data=data,
+        task_snapshot={"tasks": [], "step": 1},
+    )
+    tool_exchange = [
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {"name": "update_tasks", "arguments": "{}"},
+                }
+            ],
+        },
+        {"role": "tool", "tool_call_id": "c1", "content": '{"ok": true}'},
+    ]
+    r2 = compile_context(
+        compiler,
+        current_turn=2,
+        current_message="第二轮问题",
+        business_data=data,
+        current_messages=tool_exchange,
+        task_snapshot={"tasks": [{"id": "t1", "status": "pending"}], "step": 2},
+    )
+    # 同轮第二轮次：除尾部权威状态外，前缀 100% 保持一致
+    assert r2[: len(r1) - 1] == r1[:-1]
+    assert r2[-1]["content"].startswith(STATE_NOTICE)
+
+    # 跨轮追加对话：system + business_data + 原历史前缀 100% 保持一致
+    add_message(archive, "u2", "第二轮问题", 2)
+    add_message(archive, "a2", "第二轮回复", 2, "assistant")
+    r3 = compile_context(
+        compiler,
+        current_turn=3,
+        current_message="第三轮问题",
+        business_data=data,
+        task_snapshot={"tasks": [{"id": "t1", "status": "done"}], "step": 3},
+    )
+    assert r3[: len(r1) - 2] == r1[:-2]

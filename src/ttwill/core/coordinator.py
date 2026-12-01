@@ -807,12 +807,15 @@ class Coordinator:
         return {"items": items, "total": f"¥{total_cents / 100:.2f}"}
 
     @staticmethod
-    def state_snapshot(state: ConversationState, user_message: str) -> dict:
-        """构造本轮注入模型的代码权威状态快照，并在检测到角色标签时附带提醒。
+    def state_snapshot(
+        state: ConversationState, user_message: str, *, requires_plan: bool = False
+    ) -> dict:
+        """构造本轮注入模型的代码权威状态快照，并在检测到角色标签或待确认阶段时附带提醒。
 
         Args:
             state: 当前会话的身份、任务和转接状态。
             user_message: 本轮真实用户原话，仅用于检测行首角色标签，不修改原文。
+            requires_plan: 上一回复是否存在有效待确认卡片且本轮尚未 complete_plan。
 
         Returns:
             供内存协调者与持久运行时共用的权威状态字典。
@@ -822,6 +825,8 @@ class Coordinator:
             "verified": state.session.user_id is not None,
             "transferred": state.handoff is not None,
         }
+        if requires_plan:
+            payload["requires_complete_plan"] = True
         refund_summary = Coordinator._verified_refund_summary(state)
         if refund_summary is not None:
             payload["verified_refund_summary"] = refund_summary
@@ -829,32 +834,35 @@ class Coordinator:
             payload["input_warning"] = ROLE_TAG_WARNING
         return payload
 
-    @staticmethod
-    def _model_messages(state: ConversationState, work: TurnState) -> list[dict]:
-        """给内存入口的原始消息临时注入一份最新状态，不修改归档消息下标。
+    def _model_messages(self, state: ConversationState, work: TurnState) -> list[dict]:
+        """给内存入口的原始消息按缓存友好顺序注入业务数据与尾部权威状态，不修改归档下标。
 
         Args:
             state: 当前身份与完整可信任务，投影只用于模型输入。
             work: 初始历史与本轮真实往返，base_messages 在整个轮次保持稳定。
 
         Returns:
-            在当前用户原话之前插入一份精简状态的新消息列表。
+            固定系统提示、前置业务数据、历史与本轮往返、尾部权威状态的新消息列表。
         """
         snapshot = {
             "role": "system",
             "content": STATE_NOTICE
-            + json.dumps(Coordinator.state_snapshot(state, work.user_message), ensure_ascii=False),
+            + json.dumps(
+                self.state_snapshot(
+                    state, work.user_message, requires_plan=self._requires_plan(state, work)
+                ),
+                ensure_ascii=False,
+            ),
         }
-        boundary = work.base_messages - 1
         data = {
             "role": "system",
             "content": DATA_NOTICE
             + json.dumps(work.business_snapshot, ensure_ascii=False, separators=(",", ":")),
         }
-        return [*work.messages[:boundary], data, snapshot, *work.messages[boundary:]]
+        return [work.messages[0], data, *work.messages[1:], snapshot]
 
     def _remember_business(self, state: ConversationState, records: list[dict]) -> None:
-        """将本次真实查询并入持久参考缓存，轮初模型视图在本轮保持不变。
+        """将本次真实查询并入持久参考缓存，内容不变时不重排键序以保持前缀稳定。
 
         Args:
             state: 当前会话与参考缓存，身份未验证时不写入业务数据。
@@ -869,9 +877,15 @@ class Coordinator:
             turn=state.turn,
         )
         for key, entry in updates.items():
-            state.business_data.pop(key, None)
+            existing = state.business_data.get(key)
+            if (
+                existing is not None
+                and existing.get("result") == entry.get("result")
+                and existing.get("needs_refresh") == entry.get("needs_refresh")
+            ):
+                continue
             state.business_data[key] = entry
-        limit_business_data(state.business_data, self.data_max_chars)
+        limit_business_data(state.business_data, self.data_max_chars, recent_keys=set(updates))
 
     @staticmethod
     def _confirmation_view(decisions: list[dict]) -> list[dict]:
@@ -900,27 +914,25 @@ class Coordinator:
         return result
 
     def _schemas(self, state: ConversationState, work: TurnState) -> list[dict]:
-        """按身份和有效待确认展示开放工具，不开放提交与核验。
+        """按身份开放固定工具集合以稳定 KV Cache，阶段约束继续由执行护栏严格拦截。
 
         Args:
             state: 当前会话与可信任务状态。
             work: 本轮独立确认进度和上一回复的实际展示快照。
 
         Returns:
-            当前可见的业务与协调函数工具定义。
+            验证前为 4 个基础工具，验证后保持固定 12 个工具定义（不开放提交与核验）。
         """
         context = CallContext(state.session, "coordinator", work.instance_id)
         models = {"reply": Reply, "transfer_to_human_agents": TransferToHumanAgents}
         if state.session.user_id is not None:
-            models = {"update_tasks": UpdateTasks}
-            if not work.confirmed:
-                models["complete_plan"] = CompletePlan
-            if not self._requires_plan(state, work):
-                models.update(
-                    reply=Reply,
-                    dispatch_tasks=DispatchTasks,
-                    transfer_to_human_agents=TransferToHumanAgents,
-                )
+            models = {
+                "update_tasks": UpdateTasks,
+                "complete_plan": CompletePlan,
+                "reply": Reply,
+                "dispatch_tasks": DispatchTasks,
+                "transfer_to_human_agents": TransferToHumanAgents,
+            }
         return self.gateway.schemas(context) + [
             {
                 "type": "function",

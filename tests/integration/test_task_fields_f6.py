@@ -85,7 +85,7 @@ def test_missing_puts_task_in_waiting_info_and_blocks_dispatch(runtime, backend)
     assert first["tasks"][0]["missing"] == ["取消原因（不再需要 / 下错单）"]
     assert first["displayed"] == []
     assert first["reply"] == "请问您取消订单 #W0000001 的原因是什么？"
-    dispatch_error = json.loads(fake.requests[3]["messages"][-1]["content"])
+    dispatch_error = json.loads(fake.requests[3]["messages"][-2]["content"])
     assert dispatch_error["error"] == "invalid_tool_call"
     assert "缺信息任务" in dispatch_error["reason"]
     assert child.requests == []
@@ -238,9 +238,9 @@ def test_plain_text_with_actionable_task_records_pending_tasks_guard_and_reuses_
     expected_notice = (
         f"任务仍需推进或判断条件：{[tid]}；先分派、补充缺失信息或撤销不再需要的条件分支"
     )
-    # 纯文本拒绝的反馈与 reply 工具拒绝的 reason 完全一致
-    plain_feedback = fake.requests[3]["messages"][-1]["content"]
-    reply_tool_outcome = json.loads(fake.requests[4]["messages"][-1]["content"])
+    # 纯文本拒绝的反馈与 reply 工具拒绝的 reason 完全一致（尾部 -1 为权威任务状态快照）
+    plain_feedback = fake.requests[3]["messages"][-2]["content"]
+    reply_tool_outcome = json.loads(fake.requests[4]["messages"][-2]["content"])
     assert plain_feedback == expected_notice
     assert reply_tool_outcome["error"] == "invalid_tool_call"
     assert reply_tool_outcome["reason"] == plain_feedback

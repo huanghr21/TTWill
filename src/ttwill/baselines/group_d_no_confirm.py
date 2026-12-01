@@ -32,9 +32,11 @@ class NoConfirmCoordinator(Coordinator):
         """不附加代码生成的确认卡片，改由模型按政策在正文中向用户列出详情。"""
         return [], []
 
-    def state_snapshot(self, state: ConversationState, user_message: str) -> dict:
+    def state_snapshot(
+        self, state: ConversationState, user_message: str, *, requires_plan: bool = False
+    ) -> dict:
         """在权威状态快照中补充当前待提交操作的 operation_id 与可读摘要。"""
-        payload = Coordinator.state_snapshot(state, user_message)
+        payload = Coordinator.state_snapshot(state, user_message, requires_plan=requires_plan)
         if state.session.user_id is not None:
             context = CallContext(state.session, "coordinator", "snapshot")
             pending_ops: list[dict[str, Any]] = []
@@ -60,7 +62,7 @@ class NoConfirmCoordinator(Coordinator):
         return payload
 
     def _model_messages(self, state: ConversationState, work: TurnState) -> list[dict]:
-        """向内存入口注入含 pending_operations 的权威状态快照。"""
+        """按缓存友好顺序向内存入口注入业务数据与含 pending_operations 的尾部权威快照。"""
         from ttwill.core.context import DATA_NOTICE, STATE_NOTICE
 
         snapshot = {
@@ -68,13 +70,12 @@ class NoConfirmCoordinator(Coordinator):
             "content": STATE_NOTICE
             + json.dumps(self.state_snapshot(state, work.user_message), ensure_ascii=False),
         }
-        boundary = work.base_messages - 1
         data = {
             "role": "system",
             "content": DATA_NOTICE
             + json.dumps(work.business_snapshot, ensure_ascii=False, separators=(",", ":")),
         }
-        return [*work.messages[:boundary], data, snapshot, *work.messages[boundary:]]
+        return [work.messages[0], data, *work.messages[1:], snapshot]
 
     def _schemas(self, state: ConversationState, work: TurnState) -> list[dict]:
         """向协调者开放 commit_operation 与 reject_operation，移除 complete_plan。"""

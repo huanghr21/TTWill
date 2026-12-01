@@ -91,21 +91,26 @@ def business_updates(
     return updates
 
 
-def limit_business_data(data: dict, max_chars: int) -> None:
+def limit_business_data(data: dict, max_chars: int, *, recent_keys: set[str] | None = None) -> None:
     """原地移出最久未读的实体结果，必要时再移出最旧提示以满足字符预算。
 
     Args:
         data: business_updates 形成并由调用方合并的实体映射；按 read_turn
-            从旧到新裁剪，同轮按映射现有顺序处理。
+            从旧到新裁剪，同轮内未刚重读的条目优先于 recent_keys 移出。
         max_chars: list(data.values()) 用 ensure_ascii=False、紧凑 JSON 序列化
             后的字符上限，至少为 2，包含所有需重查提示。
+        recent_keys: 本次刚读取或更新的键集合，仅在超预算淘汰时提高其保留优先级，
+            不重排未超预算时的字典顺序以保持 KV Cache 前缀稳定。
 
     Raises:
         ValueError: max_chars 不是整数，或不足以容纳空列表的两个字符。
     """
     if type(max_chars) is not int or max_chars < 2:
         raise ValueError("业务数据预算至少为 2 个字符，才能容纳空列表")
-    oldest = sorted(data, key=lambda key: data[key]["read_turn"])
+    if _data_chars(data) <= max_chars:
+        return
+    recent = recent_keys or set()
+    oldest = sorted(data, key=lambda key: (data[key]["read_turn"], key in recent))
     for key in oldest:
         if _data_chars(data) <= max_chars:
             return

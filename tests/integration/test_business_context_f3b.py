@@ -222,7 +222,7 @@ def test_cross_turn_history_contains_only_actual_dialogue_and_archive_keeps_fail
             before = len(fake.requests)
             await runtime.send_message("我再想想")
             first_request = fake.requests[before]
-            history = first_request["messages"][1:-3]
+            history = first_request["messages"][2:-2]
             assert history == [
                 {"role": "user", "content": "我想咨询"},
                 {"role": "assistant", "content": first["reply"]},

@@ -78,7 +78,7 @@ def test_plain_text_stage_feedback_recovers_on_next_decision(runtime, backend):
         assert judged["displayed"] == [
             {key: shown[key] for key in ("operation_id", "content")} for shown in first["displayed"]
         ]
-        assert fake.requests[-1]["messages"][-1] == feedback
+        assert fake.requests[-1]["messages"][-2] == feedback
         assert work.decisions[0]["decision"] == "unrelated"
 
         await coordinator.advance_turn(state, work)
@@ -126,7 +126,7 @@ def test_tool_stage_rejection_explains_current_message_judgment(runtime, backend
     coordinator.judge.llm.backend = FakeModel([unrelated_judgment(state)])
     before = backend.export_snapshot()
     result = turn(coordinator, state, "先解释费用")
-    outcome = json.loads(fake.requests[-2]["messages"][-1]["content"])
+    outcome = json.loads(fake.requests[-2]["messages"][-2]["content"])
     assert outcome["error"] == "invalid_tool_call"
     assert "先判定本条用户原话" in outcome["reason"]
     assert "有改口或撤销先调用 update_tasks" in outcome["reason"]

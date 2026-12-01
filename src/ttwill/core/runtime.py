@@ -581,7 +581,11 @@ class PersistentRuntime:
                 thread_id=self.thread_id,
                 owner_id=state.session.user_id,
                 system_messages=work.messages[:1],
-                task_snapshot=self.coordinator.state_snapshot(state, work.user_message),
+                task_snapshot=self.coordinator.state_snapshot(
+                    state,
+                    work.user_message,
+                    requires_plan=self.coordinator._requires_plan(state, work),
+                ),
                 current_message=work.user_message,
                 current_turn=state.turn,
                 tools=self.coordinator._schemas(state, work),

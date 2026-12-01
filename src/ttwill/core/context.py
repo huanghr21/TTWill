@@ -100,11 +100,12 @@ class ContextCompiler:
         summary = self._cached_summary(thread_id, owner_id, older)
         covered = summary["through_sequence"] if summary else 0
         remainder = [entry for entry in older if entry["sequence"] > covered]
+        data_message = {"role": "system", "content": DATA_NOTICE + _json(business_data or [])}
+        state_message = {"role": "system", "content": STATE_NOTICE + _json(task_snapshot)}
         tail = [
-            {"role": "system", "content": DATA_NOTICE + _json(business_data or [])},
-            {"role": "system", "content": STATE_NOTICE + _json(task_snapshot)},
             {"role": "user", "content": current_message},
             *deepcopy(current_messages or []),
+            state_message,
         ]
         with self.llm.trace.span(
             "context",
@@ -112,7 +113,7 @@ class ContextCompiler:
             turn=current_turn,
             attrs={"max_chars": self.max_chars, "history_messages": len(history)},
         ) as span:
-            messages = _assemble(system_messages, summary, remainder, recent, tail)
+            messages = _assemble(system_messages, data_message, summary, remainder, recent, tail)
             span.attrs["before_chars"] = context_chars(messages, tools)
             span.attrs["reused_summary"] = summary is not None
             if context_chars(messages, tools) <= self.max_chars:
@@ -120,7 +121,7 @@ class ContextCompiler:
                 return messages
             if not older:
                 raise ContextBudgetExceeded("当前用户消息、任务状态或近期对话超过上下文字符预算")
-            minimum = _assemble(system_messages, {"text": ""}, [], recent, tail)
+            minimum = _assemble(system_messages, data_message, {"text": ""}, [], recent, tail)
             available = self.max_chars - context_chars(minimum, tools)
             if available < 1:
                 raise ContextBudgetExceeded("保留当前用户原话、任务状态与近期对话后无摘要空间")
@@ -130,7 +131,7 @@ class ContextCompiler:
                 "source_digest": _digest(older),
                 "text": text,
             }
-            messages = _assemble(system_messages, new_summary, [], recent, tail)
+            messages = _assemble(system_messages, data_message, new_summary, [], recent, tail)
             if context_chars(messages, tools) > self.max_chars:
                 raise ContextBudgetExceeded("一次历史摘要后仍超过上下文字符预算，未截断权威状态")
             self.archive.append(
@@ -236,24 +237,27 @@ def context_chars(messages: list[dict], tools: list[dict] | None = None) -> int:
 
 def _assemble(
     system_messages: list[dict],
+    data_message: dict,
     summary: dict | None,
     older: list[dict],
     recent: list[dict],
     tail: list[dict],
 ) -> list[dict]:
-    """按稳定提示、实际对话、业务数据、权威快照和本轮内容组装独立消息副本。
+    """按稳定提示、业务数据、实际对话、本轮内容与尾部权威快照组装独立消息副本。
 
     Args:
         system_messages: 放在消息前缀的固定系统提示和政策。
+        data_message: 稳定前置的历史业务数据区，避免跨轮追加对话导致其位移失效。
         summary: 旧消息前缀摘要；None 表示尚未生成摘要。
         older: 摘要尚未覆盖的旧对话档案。
         recent: 必须完整保留的近期实际对话档案。
-        tail: 历史业务数据、权威任务快照、当前用户原话与本轮工具往返。
+        tail: 当前用户原话、本轮工具往返与尾部权威任务快照。
 
     Returns:
-        保持各部分顺序的完整消息列表，所有内容均为独立副本。
+        保持 KV Cache 前缀稳定顺序的完整消息列表，所有内容均为独立副本。
     """
     messages = deepcopy(system_messages)
+    messages.append(deepcopy(data_message))
     if summary is not None:
         messages.append({"role": "assistant", "content": SUMMARY_NOTICE + "\n" + summary["text"]})
     messages.extend(deepcopy(entry["payload"]) for entry in [*older, *recent])
