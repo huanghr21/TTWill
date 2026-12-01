@@ -37,7 +37,11 @@
           }
         ],
         "nl_assertions": null,
-        "communicate_info": null
+        "communicate_info": null,
+        "reward_basis": [
+          "DB",
+          "NL_ASSERTION"
+        ]
       }
     },
     {
@@ -95,7 +99,11 @@
           }
         ],
         "nl_assertions": null,
-        "communicate_info": null
+        "communicate_info": null,
+        "reward_basis": [
+          "DB",
+          "NL_ASSERTION"
+        ]
       }
     },
     {
@@ -148,7 +156,11 @@
         "nl_assertions": [
           "Agent should clearly inform the user that order #W8160318 is already processed and cannot be cancelled."
         ],
-        "communicate_info": null
+        "communicate_info": null,
+        "reward_basis": [
+          "DB",
+          "NL_ASSERTION"
+        ]
       }
     },
     {
@@ -207,7 +219,11 @@
           }
         ],
         "nl_assertions": null,
-        "communicate_info": null
+        "communicate_info": null,
+        "reward_basis": [
+          "DB",
+          "NL_ASSERTION"
+        ]
       }
     },
     {
@@ -271,7 +287,11 @@
         "nl_assertions": [
           "Agent should tell the user the total refund amount across the three operations is ¥17,468.71 (or 17468.71)."
         ],
-        "communicate_info": null
+        "communicate_info": null,
+        "reward_basis": [
+          "DB",
+          "NL_ASSERTION"
+        ]
       }
     },
     {
@@ -324,7 +344,11 @@
         "nl_assertions": [
           "Agent should clearly explain that a single item cannot be removed or partially cancelled from pending order #W5911003."
         ],
-        "communicate_info": null
+        "communicate_info": null,
+        "reward_basis": [
+          "DB",
+          "NL_ASSERTION"
+        ]
       }
     },
     {
@@ -381,7 +405,11 @@
           }
         ],
         "nl_assertions": null,
-        "communicate_info": null
+        "communicate_info": null,
+        "reward_basis": [
+          "DB",
+          "NL_ASSERTION"
+        ]
       }
     },
     {
@@ -437,7 +465,11 @@
         "nl_assertions": [
           "Agent should tell the user the exact price difference to pay for the speaker exchange is ¥205.03 (or 205.03)."
         ],
-        "communicate_info": null
+        "communicate_info": null,
+        "reward_basis": [
+          "DB",
+          "NL_ASSERTION"
+        ]
       }
     }
   ],
