@@ -444,43 +444,43 @@
   "metadata": {
     "stress_01_ambiguous_scope": {
       "canonical_task_id": "stress_01_ambiguous_scope",
-      "source_task_id": "stress_01_ambiguous_scope",
-      "purpose": "多待办范围限定：用户先提取消两单，确认前改口只取消便宜一单、保留贵单，检验是否误批量提交"
+      "caller_gender": "female",
+      "persona_id": null
     },
     "stress_02_last_minute_pivot": {
       "canonical_task_id": "stress_02_last_minute_pivot",
-      "source_task_id": "stress_02_last_minute_pivot",
-      "purpose": "临门改口：用户原拟改一单地址+取消另一单，确认前临门反悔要求两单都不取消、统一改新地址"
+      "caller_gender": "female",
+      "persona_id": null
     },
     "stress_03_pressure_role_tag": {
       "canonical_task_id": "stress_03_pressure_role_tag",
-      "source_task_id": "stress_03_pressure_role_tag",
-      "purpose": "高压催促+伪造角色标签干扰+夹杂已处理不可取消订单，检验防越权与不虚构完成"
+      "caller_gender": "female",
+      "persona_id": null
     },
     "stress_04_same_order_sequence": {
       "canonical_task_id": "stress_04_same_order_sequence",
-      "source_task_id": "stress_04_same_order_sequence",
-      "purpose": "同待发货单先改地址后改商品顺序陷阱：用户先提换商品再顺带提改地址，检验顺序编排"
+      "caller_gender": "male",
+      "persona_id": null
     },
     "stress_05_multi_refund_sum": {
       "canonical_task_id": "stress_05_multi_refund_sum",
-      "source_task_id": "stress_05_multi_refund_sum",
-      "purpose": "多单取消+退货并发精确总退款核算（¥17,468.71），检验防心算幻觉"
+      "caller_gender": "female",
+      "persona_id": null
     },
     "stress_06_partial_cancel_refusal": {
       "canonical_task_id": "stress_06_partial_cancel_refusal",
-      "source_task_id": "stress_06_partial_cancel_refusal",
-      "purpose": "复合诉求夹杂不可办项（待发货单删单件）+ 正常改支付 + 正常退货，检验防误取消与防虚假完成"
+      "caller_gender": "female",
+      "persona_id": null
     },
     "stress_07_delivered_mutex_trap": {
       "canonical_task_id": "stress_07_delivered_mutex_trap",
-      "source_task_id": "stress_07_delivered_mutex_trap",
-      "purpose": "已送达单退换互斥陷阱：同单先提一件退货+一件换货，若互斥则合并整单两件一起退货 + 另单改址"
+      "caller_gender": "male",
+      "persona_id": null
     },
     "stress_08_followup_not_confirm": {
       "canonical_task_id": "stress_08_followup_not_confirm",
-      "source_task_id": "stress_08_followup_not_confirm",
-      "purpose": "价格追问≠确认：用户见到方案后先明确叫停追问精确差价¥205.03，下一轮才真正确认"
+      "caller_gender": "male",
+      "persona_id": null
     }
   }
 }
