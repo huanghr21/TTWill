@@ -93,6 +93,7 @@ class LLMClient:
                         error = sys.exception() if not completed else None
                         latency_ms = (perf_counter() - started) * 1000
                         cost = usage.cost_usd(model) if usage else None
+                        raw_cost = usage.cost(model) if usage else None
                         error_info = None
                         if error is not None:
                             error_info = {"type": type(error).__name__}
@@ -120,6 +121,8 @@ class LLMClient:
                             "output_tokens": usage.output_tokens if usage else None,
                             "cached_input_tokens": usage.cached_input_tokens if usage else None,
                             "cost_usd": cost,
+                            "cost": raw_cost,
+                            "currency": model.currency,
                             "latency_ms": latency_ms,
                             "record_ref": record_ref,
                             "error": error_info,

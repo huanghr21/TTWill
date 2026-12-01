@@ -36,9 +36,10 @@ class ModelConfig:
         model: 发送给服务的模型名称。
         base_url: 兼容 Chat Completions 的服务基础地址；假模型可设为 None。
         api_key_env: 本地 .env 中的密钥变量名；假模型可设为 None。
-        input_cost_per_million: 非缓存输入的美元单价，按百万 token 计；None 表示未知。
-        output_cost_per_million: 输出的美元单价，按百万 token 计；None 表示未知。
-        cached_input_cost_per_million: 缓存输入的美元单价，按百万 token 计；None 表示未知。
+        input_cost_per_million: 非缓存输入的单价，按百万 token 计；None 表示未知。
+        output_cost_per_million: 输出的单价，按百万 token 计；None 表示未知。
+        cached_input_cost_per_million: 缓存输入的单价，按百万 token 计；None 表示未知。
+        currency: 计价币种，支持 USD（默认）或 CNY。
         parameters: 传给模型服务的非敏感生成参数。
     """
 
@@ -48,6 +49,7 @@ class ModelConfig:
     input_cost_per_million: float | None = None
     output_cost_per_million: float | None = None
     cached_input_cost_per_million: float | None = None
+    currency: str = "USD"
     parameters: dict[str, Any] = field(default_factory=dict)
 
 
@@ -237,7 +239,9 @@ def _model_config(value: Any, name: str) -> ModelConfig:
         "output_cost_per_million",
         "cached_input_cost_per_million",
     }
-    _check_keys(data, name, {"model"}, {"base_url", "api_key_env", "parameters"} | price_fields)
+    _check_keys(
+        data, name, {"model"}, {"base_url", "api_key_env", "currency", "parameters"} | price_fields
+    )
     model = _text(data["model"], f"{name}.model")
     base_url = None
     if "base_url" in data:
@@ -266,11 +270,21 @@ def _model_config(value: Any, name: str) -> ModelConfig:
     if "n" in parameters and (type(parameters["n"]) is not int or parameters["n"] != 1):
         raise ConfigError(f"{name}.parameters.n 只支持 1 个响应")
     _parameter_value(parameters, f"{name}.parameters")
+    currency = "USD"
+    if "currency" in data:
+        currency = _text(data["currency"], f"{name}.currency").upper()
+        if currency not in {"USD", "CNY"}:
+            raise ConfigError(f"{name}.currency 只支持 USD 或 CNY")
     prices = {
         key: _number(data[key], f"{name}.{key}") if key in data else None for key in price_fields
     }
     return ModelConfig(
-        model=model, base_url=base_url, api_key_env=api_key_env, parameters=parameters, **prices
+        model=model,
+        base_url=base_url,
+        api_key_env=api_key_env,
+        currency=currency,
+        parameters=parameters,
+        **prices,
     )
 
 

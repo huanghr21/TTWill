@@ -311,6 +311,8 @@ class TauUsageCallback(CustomLogger):
             "output_tokens": usage.output_tokens if usage else None,
             "cached_input_tokens": usage.cached_input_tokens if usage else None,
             "cost_usd": usage.cost_usd(self.model) if usage else None,
+            "cost": usage.cost(self.model) if usage else None,
+            "currency": self.model.currency,
             "latency_ms": (end - start).total_seconds() * 1000,
             "record_ref": reference,
             "error": error,

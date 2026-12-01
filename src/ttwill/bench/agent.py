@@ -3,11 +3,20 @@
 import asyncio
 from contextvars import copy_context
 from dataclasses import dataclass
+from typing import Protocol
 
 from tau2.agent.base_agent import HalfDuplexAgent, ValidAgentInputMessage
 from tau2.data_model.message import AssistantMessage, Message, UserMessage
 
-from ttwill.core.runtime import PersistentRuntime
+
+class ConversationalRuntime(Protocol):
+    """评测适配层面向各实验组的统一对话运行时协议。"""
+
+    thread_id: str
+
+    async def receive_message(self, user_message: str) -> dict:
+        """处理一条用户原话并返回至少包含 reply 字段的结果字典。"""
+        ...
 
 
 @dataclass(frozen=True)
@@ -24,9 +33,9 @@ class AgentState:
 
 
 class TTWillAgent(HalfDuplexAgent[AgentState]):
-    """将官方同步消息接口接到本体异步入口，不接收任务答案或用户场景。"""
+    """将官方同步消息接口接到各组异步对话入口，不接收任务答案或用户场景。"""
 
-    def __init__(self, runtime: PersistentRuntime, runner: asyncio.Runner) -> None:
+    def __init__(self, runtime: ConversationalRuntime, runner: asyncio.Runner) -> None:
         """绑定本体及整个评测生命周期共用的异步执行器。
 
         Args:

@@ -28,17 +28,21 @@ PROTOCOL_EXCLUSIONS = (
 )
 
 
-def extract_policy(policy: str) -> tuple[dict[str, str], list[dict]]:
-    """按 Markdown 标题索引政策原文，并附上当前 D 组的三项排除清单。
+def extract_policy(
+    policy: str, *, exclude_confirmation: bool = True
+) -> tuple[dict[str, str], list[dict]]:
+    """按 Markdown 标题索引政策原文，并按组别返回对应的条款排除清单。
 
     Args:
         policy: 固定中文数据包中的完整政策正文，不预先翻译或删改。
+        exclude_confirmation: 是否排除“由模型取得 yes 确认”条款；C / D 组为 True
+            （由代码确认卡片与判定器执行），A / B 组与 D − 确认消融传 False 保留原文。
 
     Returns:
         按顺序返回两个值：
         - sections：按标题文本索引的原文片段，含标题及其后空白，止于下一个
           任意级标题；标题前的内容以空字符串为键，拼接所有值可还原原文。
-        - exclusions：三项排除记录，每项包含 id、精确原文 text 和中文 reason。
+        - exclusions：对应组别的排除记录列表，每项包含 id、精确原文 text 和中文 reason。
           此函数不删除原文，由通用 Skill 加载器应用清单。
 
     Raises:
@@ -56,7 +60,12 @@ def extract_policy(policy: str) -> tuple[dict[str, str], list[dict]]:
             raise ValueError(f"政策标题重复：{name}")
         end = headings[index + 1].start() if index + 1 < len(headings) else len(policy)
         sections[name] = policy[heading.start() : end]
-    for exclusion in PROTOCOL_EXCLUSIONS:
+    selected = [
+        dict(item)
+        for item in PROTOCOL_EXCLUSIONS
+        if exclude_confirmation or item["id"] != "ttwill.code_confirmation"
+    ]
+    for exclusion in selected:
         if policy.count(exclusion["text"]) != 1:
             raise ValueError(f"政策协议条款与固定来源不一致：{exclusion['id']}")
-    return sections, [dict(item) for item in PROTOCOL_EXCLUSIONS]
+    return sections, selected

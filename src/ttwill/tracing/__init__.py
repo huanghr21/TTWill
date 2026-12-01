@@ -261,9 +261,11 @@ def _details(span: dict[str, Any]) -> str:
             details.append(f"{key}={attrs[key]}")
     if "input_tokens" in attrs or "output_tokens" in attrs:
         details.append(f"tokens={attrs.get('input_tokens', '?')}/{attrs.get('output_tokens', '?')}")
-    if "cost_usd" in attrs:
-        cost = attrs["cost_usd"]
-        details.append("cost=unknown" if cost is None else f"cost=${cost:.8f}")
+    if "cost" in attrs or "cost_usd" in attrs:
+        cost = attrs.get("cost", attrs.get("cost_usd"))
+        currency = attrs.get("currency", "USD")
+        symbol = "¥" if currency == "CNY" else "$"
+        details.append("cost=unknown" if cost is None else f"cost={symbol}{cost:.8f}")
     latency = attrs.get("latency_ms", span.get("duration_ms"))
     if latency is not None:
         details.append(f"latency={latency:.1f}ms")

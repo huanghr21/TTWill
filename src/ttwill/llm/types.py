@@ -39,8 +39,8 @@ class Usage:
     output_tokens: int
     cached_input_tokens: int = 0
 
-    def cost_usd(self, model: ModelConfig) -> float | None:
-        """按配置中每百万 token 的美元单价计算本次费用。
+    def cost(self, model: ModelConfig) -> float | None:
+        """按配置中每百万 token 的单价计算本次费用（币种由 model.currency 指定）。
 
         输入按缓存命中与未命中分别计价，输出单独计价。
 
@@ -48,7 +48,7 @@ class Usage:
             model: 含输入、输出及缓存输入单价的模型配置。
 
         Returns:
-            本次响应的美元费用；缺少所需单价时返回 None。只有实际命中
+            本次响应的费用；缺少所需单价时返回 None。只有实际命中
             缓存时才要求配置缓存单价。
         """
         rates = [model.input_cost_per_million, model.output_cost_per_million]
@@ -62,6 +62,12 @@ class Usage:
         if self.cached_input_tokens:
             cost += Decimal(self.cached_input_tokens) * Decimal(str(rates[2]))
         return float(cost / 1_000_000)
+
+    def cost_usd(self, model: ModelConfig) -> float | None:
+        """按美元单价计算本次费用；配置为非美元币种（如 CNY）时返回 None。"""
+        if model.currency != "USD":
+            return None
+        return self.cost(model)
 
 
 @dataclass(frozen=True, slots=True)

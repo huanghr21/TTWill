@@ -226,7 +226,8 @@ def test_existing_batch_directory_is_never_overwritten(tmp_path, offline_batch) 
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"dataset": "retail_50"},
+        {"dataset": "unknown_dataset"},
+        {"group": "Z"},
         {"seed": True},
         {"max_steps": 0},
         {"timeout_seconds": float("nan")},

@@ -140,7 +140,8 @@ class SkillCatalog:
         """列出当前能力允许加载的 Skill 名称。
 
         Args:
-            capability: order_service、after_sales 或没有业务 Skill 的 coordinator。
+            capability: order_service、after_sales、single_agent（全部业务 Skill）
+                或没有业务 Skill 的 coordinator。
 
         Returns:
             按名称排序的 Skill 名称元组；协调者返回空元组。
@@ -148,8 +149,10 @@ class SkillCatalog:
         Raises:
             ValueError: 能力名称未知。
         """
-        if capability not in {"order_service", "after_sales", "coordinator"}:
+        if capability not in {"order_service", "after_sales", "coordinator", "single_agent"}:
             raise ValueError(f"未知能力：{capability}")
+        if capability == "single_agent":
+            return tuple(self._skills)
         return tuple(name for name, skill in self._skills.items() if skill.capability == capability)
 
     def catalog(self, capability: str) -> list[dict]:

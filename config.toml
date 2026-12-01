@@ -26,17 +26,25 @@ retry_delay_seconds = 0.5
 model = "deepseek-flash"
 base_url = "https://api.deepseek.com"
 api_key_env = "TTWILL_API_KEY"
-# 官方按高峰 / 低峰时段计费，暂不写静态单价；保存用量，费用记为未知。
-# https://api-docs.deepseek.com/quick_start/pricing/
+# DeepSeek 官方空闲时段价格（人民币 / 百万 tokens，高峰时段 5 折）：
+# https://api-docs.deepseek.com/zh-cn/quick_start/pricing
+currency = "CNY"
+input_cost_per_million = 1.00
+cached_input_cost_per_million = 0.02
+output_cost_per_million = 4.00
 
 [models.flash.parameters]
-# 关闭思考模式，本体、模拟用户、判分与摘要共用此档位。
+# 关闭思考模式，本体、判分与摘要共用此档位。
 thinking = { type = "disabled" }
 
 [models.flash_thinking]
 model = "deepseek-flash"
 base_url = "https://api.deepseek.com"
 api_key_env = "TTWILL_API_KEY"
+currency = "CNY"
+input_cost_per_million = 1.00
+cached_input_cost_per_million = 0.02
+output_cost_per_million = 4.00
 
 [models.flash_thinking.parameters]
 # 开启思考模式，仅用于 #16 离线 NL 断言二次升级重判，不影响官方原分。
@@ -46,6 +54,11 @@ thinking = { type = "enabled" }
 model = "deepseek-v4-pro"
 base_url = "https://api.deepseek.com"
 api_key_env = "TTWILL_API_KEY"
+# DeepSeek 官方空闲时段价格（人民币 / 百万 tokens，高峰时段 5 折）：
+currency = "CNY"
+input_cost_per_million = 4.50
+cached_input_cost_per_million = 0.15
+output_cost_per_million = 13.50
 
 [models.pro.parameters]
 # 开启思考模式，用于 #16 离线 NL 断言首次升级重判及 pro 模拟用户（--user-tier pro）。

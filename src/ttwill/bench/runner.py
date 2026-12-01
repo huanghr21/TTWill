@@ -28,23 +28,15 @@ from tau2.orchestrator.orchestrator import Orchestrator  # noqa: E402
 from tau2.runner.build import build_user  # noqa: E402
 from tau2.utils.llm_utils import llm_log_dir  # noqa: E402
 
-from ttwill.agents.retail import build_registry  # noqa: E402
 from ttwill.backend import RetailBackend  # noqa: E402
-from ttwill.bench.agent import TTWillAgent  # noqa: E402
+from ttwill.baselines import open_group_runtime, validate_group  # noqa: E402
+from ttwill.bench.agent import ConversationalRuntime, TTWillAgent  # noqa: E402
 from ttwill.bench.evaluation import EvaluationIncompleteError, evaluate_task  # noqa: E402
 from ttwill.bench.persona import build_persona  # noqa: E402
 from ttwill.bench.retail import RetailBundle, load_retail_bundle  # noqa: E402
 from ttwill.bench.usage import TauUsageCallback  # noqa: E402
-from ttwill.bootstrap import load_skills  # noqa: E402
 from ttwill.config import AppConfig, ConfigError, ModelConfig, load_config  # noqa: E402
-from ttwill.core.context import ContextCompiler  # noqa: E402
-from ttwill.core.coordinator import Coordinator  # noqa: E402
-from ttwill.core.runtime import PersistentRuntime  # noqa: E402
-from ttwill.core.subagent import SubAgentRunner  # noqa: E402
-from ttwill.gateway import ToolGateway  # noqa: E402
-from ttwill.llm import CompatibleModel, LLMClient  # noqa: E402
-from ttwill.persistence import Archive  # noqa: E402
-from ttwill.persistence.checkpoints import open_checkpointer  # noqa: E402
+from ttwill.llm import CompatibleModel  # noqa: E402
 from ttwill.tracing import Trace  # noqa: E402
 
 
@@ -170,56 +162,25 @@ def _model_args(config: AppConfig, model: ModelConfig) -> dict:
 
 @asynccontextmanager
 async def _runtime(
-    config: AppConfig, bundle: RetailBundle, output: Path, trace: Trace, thread_id: str
-) -> AsyncIterator[tuple[PersistentRuntime, RetailBackend]]:
-    """组装一个独立评测任务的真实运行时，退出时关闭数据库和模型连接。
-
-    Args:
-        config: 本体配置与项目资源根目录。
-        bundle: 固定中文种子数据库。
-        output: 本次尝试独有的产物目录。
-        trace: 带运行关联标识的统一轨迹。
-        thread_id: 检查点及档案使用的任务线程标识。
-
-    Yields:
-        runtime 为自然对话入口，backend 用于导出实际业务终态。
-    """
-    backend = RetailBackend(
-        output / "business.sqlite", ttl_seconds=config.backend.operation_ttl_seconds
-    )
-    try:
-        backend.initialize(bundle.database)
-        skills = load_skills(config.root)
-        gateway = ToolGateway(backend, trace, skills)
-        async with CompatibleModel(config.root / ".env") as model:
-            llm = LLMClient(config, trace, model)
-            child = SubAgentRunner(
-                build_registry(skills), gateway, llm, max_steps=config.agent.max_steps
-            )
-            coordinator = Coordinator(
-                gateway,
-                child,
-                llm,
-                max_rounds=config.agent.max_rounds,
-                data_max_chars=config.context.data_max_chars,
-            )
-            with Archive(output / "archive.sqlite") as archive:
-                compiler = ContextCompiler(
-                    archive,
-                    llm,
-                    max_chars=config.context.max_chars,
-                    recent_turns=config.context.recent_turns,
-                    summary_tier=config.context.summary_tier,
-                )
-                async with open_checkpointer(output / "checkpoints.sqlite") as saver:
-                    yield (
-                        PersistentRuntime(
-                            coordinator, saver, archive, thread_id=thread_id, compiler=compiler
-                        ),
-                        backend,
-                    )
-    finally:
-        backend.close()
+    config: AppConfig,
+    bundle: RetailBundle,
+    output: Path,
+    trace: Trace,
+    thread_id: str,
+    *,
+    group: str = "D",
+) -> AsyncIterator[tuple[ConversationalRuntime, RetailBackend]]:
+    """按实验组别组装独立评测任务的真实运行时，退出时关闭数据库和模型连接。"""
+    async with open_group_runtime(
+        group,
+        config,
+        bundle,
+        output,
+        trace,
+        thread_id,
+        model_factory=CompatibleModel,
+    ) as resources:
+        yield resources
 
 
 def run_single(
@@ -228,6 +189,7 @@ def run_single(
     output: Path,
     *,
     dataset: str = "retail_50",
+    group: str = "D",
     user_tier: str = "user_simulator",
     judge_tier: str = "evaluator",
     seed: int = 0,
@@ -236,20 +198,21 @@ def run_single(
     timeout_seconds: float = 600,
     expected: dict | None = None,
 ) -> dict:
-    """运行一题 D 组对话并判分，每次调用创建新的尝试目录。
+    """运行一题指定实验组别的对话并判分，每次调用创建新的尝试目录。
 
     Args:
         config_path: 配置路径；flash、摘要、模拟用户、判分档位都须可实际调用。
         task_id: 指定固定任务集中的题目标识，不据答案筛选任务。
         output: 尚不存在的尝试目录，保留输入、对话、终态、判分和费用。
-        dataset: 固定任务集，支持 retail_50、dev_64 和 dev_quick。
+        dataset: 固定任务集，支持 retail_50、dev_64、dev_quick 和 retail_114。
+        group: 实验组别，支持 A、C、D（默认）与 D_no_confirm。
         user_tier: 官方模拟用户使用的模型档位。
         judge_tier: 自然语言断言判分使用的模型档位。
         seed: 官方对话和 persona 分配使用的随机种子。
         repeat: 实验重复序号，从 1 开始；补跑使用同序号及新目录。
         max_steps: 官方对话调度步数上限，用户和助手各算一步。
         timeout_seconds: 官方调度器在步骤之间检查的总时限，单位为秒。
-        expected: 批次计划中的 dataset、config、source 和 provenance 快照；
+        expected: 批次计划中的 group、dataset、config、source 和 provenance 快照；
             为 None 时独立运行，否则在读取凭据前检查本题来源和配置是否仍一致。
 
     Returns:
@@ -257,11 +220,12 @@ def run_single(
 
     Raises:
         ConfigError: 模型配置或本地密钥不完整。
-        ValueError: 题目、来源提交或运行参数无效，或批次期间配置、来源、代码发生变化。
+        ValueError: 题目、组别、来源提交或运行参数无效，或批次期间配置、来源、代码发生变化。
         FileExistsError: 输出目录已经存在。
         OSError: 资源读取或产物写入失败。
         LLMError: 本体模型调用失败；产物保留为未完成尝试。
     """
+    validate_group(group)
     if type(repeat) is not int or repeat < 1 or type(max_steps) is not int or max_steps < 1:
         raise ValueError("repeat 和 max_steps 必须是正整数")
     if (
@@ -294,7 +258,8 @@ def run_single(
     public_config = asdict(config)
     public_config.update(root=str(config.root), runs_dir=str(config.runs_dir))
     if expected is not None and (
-        expected["dataset"] != dataset
+        expected.get("group", "D") != group
+        or expected["dataset"] != dataset
         or expected["config"] != public_config
         or expected["source"] != bundle.manifest
         or any(
@@ -311,7 +276,7 @@ def run_single(
         output, uuid4().hex, run_id=run_id, task_id=task_id, repeat=repeat, attempt_id=attempt_id
     )
     metadata = {
-        "group": "D",
+        "group": group,
         "dataset": dataset,
         "run_id": run_id,
         "attempt_id": attempt_id,
@@ -332,6 +297,7 @@ def run_single(
     _write_json(output / "task.json", raw_task)
     _write_json(output / "initial_database.json", bundle.database)
     report = {
+        "group": group,
         "dataset": dataset,
         "run_id": run_id,
         "task_id": task_id,
@@ -343,7 +309,7 @@ def run_single(
     token = llm_log_dir.set(None)
     try:
         with asyncio.Runner() as loop:
-            manager = _runtime(config, bundle, output, trace, run_id)
+            manager = _runtime(config, bundle, output, trace, run_id, group=group)
             runtime, backend = loop.run(manager.__aenter__())
             try:
                 # 模拟环境只供官方用户侧调度；本体业务调用始终走独立 SQLite。

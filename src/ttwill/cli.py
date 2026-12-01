@@ -237,6 +237,12 @@ def main() -> None:
         choices=["retail_50", "dev_64", "dev_quick", "retail_114"],
         default="retail_50",
     )
+    evaluate.add_argument(
+        "--group",
+        choices=["A", "C", "D", "D_no_confirm"],
+        default="D",
+        help="实验组别（默认 D）",
+    )
     evaluate.add_argument("--output", type=Path, required=True, help="尚不存在的尝试目录")
     evaluate.add_argument("--user-tier", default="user_simulator")
     evaluate.add_argument("--judge-tier", default="evaluator")
@@ -244,10 +250,18 @@ def main() -> None:
     evaluate.add_argument("--repeat", type=int, default=1)
     evaluate.add_argument("--max-steps", type=int, default=100)
     evaluate.add_argument("--timeout-seconds", type=float, default=600)
-    batch = subparsers.add_parser("evaluate-batch", help="按固定题单逐题运行 D 组并汇总")
+    batch = subparsers.add_parser("evaluate-batch", help="按固定题单逐题运行指定实验组别并汇总")
     batch.add_argument("--config", type=Path, default=Path("config.toml"))
     batch.add_argument(
-        "--dataset", choices=["dev_64", "dev_quick", "retail_114"], default="dev_quick"
+        "--dataset",
+        choices=["retail_50", "dev_64", "dev_quick", "retail_114"],
+        default="dev_quick",
+    )
+    batch.add_argument(
+        "--group",
+        choices=["A", "C", "D", "D_no_confirm"],
+        default="D",
+        help="实验组别（默认 D）",
     )
     batch.add_argument("--output", type=Path, required=True, help="尚不存在的批量运行目录")
     batch.add_argument("--user-tier", default="user_simulator")
@@ -255,6 +269,22 @@ def main() -> None:
     batch.add_argument("--seed", type=int, default=0)
     batch.add_argument("--max-steps", type=int, default=100)
     batch.add_argument("--timeout-seconds", type=float, default=600)
+    cost_cmd = subparsers.add_parser(
+        "cost-report", help="按静态单价只读重算批次的 Agent 与评测侧 token 及费用"
+    )
+    cost_cmd.add_argument("--config", type=Path, default=Path("config.toml"))
+    cost_cmd.add_argument("--batch-dir", type=Path, required=True, help="已完成批量评测目录")
+    cost_cmd.add_argument(
+        "--dataset-filter",
+        choices=["retail_50", "dev_64", "dev_quick"],
+        default=None,
+        help="可选：仅统计该子集内的题目（如从 114 全量批次筛出 retail_50）",
+    )
+    cost_cmd.add_argument(
+        "--summary-only",
+        action="store_true",
+        help="只输出组级汇总，省略逐题明细列表",
+    )
     rejudge = subparsers.add_parser(
         "rejudge-batch", help="对已完成批次的 NL 失败项离线升级重判并生成轻量复核清单"
     )
@@ -310,6 +340,7 @@ def main() -> None:
         elif args.command == "evaluate-batch":
             from ttwill.bench.batch import run_batch
 
+            extra = {"group": args.group} if args.group != "D" else {}
             report = run_batch(
                 args.config,
                 args.output,
@@ -319,12 +350,22 @@ def main() -> None:
                 seed=args.seed,
                 max_steps=args.max_steps,
                 timeout_seconds=args.timeout_seconds,
+                **extra,
             )
             print(json.dumps(report, ensure_ascii=False, indent=2))
             if report["completion_rate"] < 1:
                 raise SystemExit(2)
             if report["task_success_rate"] < 1:
                 raise SystemExit(1)
+        elif args.command == "cost-report":
+            from ttwill.bench.costs import summarize_batch_costs
+
+            report = summarize_batch_costs(
+                args.config, args.batch_dir, dataset_filter=args.dataset_filter
+            )
+            if args.summary_only:
+                report = {key: value for key, value in report.items() if key != "tasks"}
+            print(json.dumps(report, ensure_ascii=False, indent=2))
         elif args.command == "rejudge-batch":
             from ttwill.bench.rejudge import build_review_checklist, rejudge_nl_failures
 
@@ -348,6 +389,11 @@ def main() -> None:
             from ttwill.bench.runner import run_single
             from ttwill.llm import LLMError
 
+            extra = {}
+            if args.dataset != "retail_50":
+                extra["dataset"] = args.dataset
+            if args.group != "D":
+                extra["group"] = args.group
             try:
                 report = run_single(
                     args.config,
@@ -359,7 +405,7 @@ def main() -> None:
                     repeat=args.repeat,
                     max_steps=args.max_steps,
                     timeout_seconds=args.timeout_seconds,
-                    **({"dataset": args.dataset} if args.dataset != "retail_50" else {}),
+                    **extra,
                 )
             except (APIError, LLMError, EvaluationIncompleteError, TimeoutError) as exc:
                 parser.exit(

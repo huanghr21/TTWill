@@ -32,6 +32,7 @@ CAPABILITY_TOOLS = {
     "coordinator": IDENTITY_TOOLS | READ_TOOLS,
     "order_service": READ_TOOLS | ORDER_WRITES | {"load_skill"},
     "after_sales": READ_TOOLS | AFTER_SALES_WRITES | {"load_skill"},
+    "single_agent": IDENTITY_TOOLS | READ_TOOLS | WRITE_TOOLS | {"load_skill"},
 }
 
 

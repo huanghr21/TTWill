@@ -53,21 +53,22 @@ def load_demo_config(config_path: Path) -> AppConfig:
     )
 
 
-def load_skills(root: Path) -> SkillCatalog:
+def load_skills(root: Path, *, exclude_confirmation: bool = True) -> SkillCatalog:
     """从配置根目录读取 Skill 声明及固定来源中的政策原文。
 
     Args:
         root: 含 skills/ 与 data/source/ 的项目根目录。
+        exclude_confirmation: 是否排除确认条款；C / D 组为 True，A / D − 确认传 False。
 
     Returns:
-        已校验章节引用并应用协议条款排除清单的静态 Skill 目录。
+        已校验章节引用并应用对应协议条款排除清单的静态 Skill 目录。
 
     Raises:
         OSError: 来源文件或 Skill 目录无法读取。
         ValueError: 来源校验失败、政策结构或 Skill 声明无效。
     """
     bundle = load_retail_bundle(root / "data" / "source")
-    sections, exclusions = extract_policy(bundle.policy)
+    sections, exclusions = extract_policy(bundle.policy, exclude_confirmation=exclude_confirmation)
     return SkillCatalog(root / "skills", sections, exclusions)
 
 
