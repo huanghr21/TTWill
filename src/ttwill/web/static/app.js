@@ -305,16 +305,31 @@
     renderInspector();
   }
 
-  async function loadPresetUsers(query = "") {
-    const params = new URLSearchParams({ limit: "25" });
-    if (query.trim()) params.set("q", query.trim());
+  async function loadPresetUsers() {
+    const params = new URLSearchParams({ limit: "40" });
+    const segment = $("user-segment")?.value || "all";
+    const city = $("user-city")?.value || "";
+    if (segment !== "all") params.set("segment", segment);
+    if (city) params.set("city", city);
     const res = await api(`/api/demo/users?${params.toString()}`);
+
+    const citySel = $("user-city");
+    if (citySel && citySel.options.length <= 1 && res.cities) {
+      res.cities.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        citySel.appendChild(opt);
+      });
+    }
+
     const sel = $("preset-users");
     const total = res.total_users ?? res.users.length;
     const matched = res.matched_users ?? res.users.length;
-    $("users-total-hint").textContent = query.trim()
-      ? `匹配 ${matched} / ${total} 位`
-      : `显示 ${res.users.length} / 共 ${total} 位`;
+    $("users-total-hint").textContent =
+      segment !== "all" || city
+        ? `匹配 ${matched} 位（展示 ${res.users.length}）`
+        : `展示 ${res.users.length} / 共 ${total} 位`;
     sel.innerHTML = res.users.length
       ? res.users
           .map(
@@ -322,7 +337,7 @@
               `<option value="${esc(u.email)}">${esc(u.full_name)}·${esc(u.city)}（待发${u.pending_count}/已达${u.delivered_count} · 礼品卡¥${u.gift_card_balance}）</option>`
           )
           .join("")
-      : `<option value="">未找到匹配买家</option>`;
+      : `<option value="">当前筛选无匹配买家</option>`;
   }
 
   async function loadProducts() {
@@ -449,13 +464,8 @@
   }
 
   // 事件绑定
-  $("btn-filter-users").addEventListener("click", () => loadPresetUsers($("user-filter").value));
-  $("user-filter").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      loadPresetUsers($("user-filter").value);
-    }
-  });
+  $("user-segment").addEventListener("change", loadPresetUsers);
+  $("user-city").addEventListener("change", loadPresetUsers);
   $("btn-login").addEventListener("click", () => loginWithEmail($("preset-users").value));
   $("btn-manual-login").addEventListener("click", () =>
     loginWithEmail($("manual-email").value.trim())

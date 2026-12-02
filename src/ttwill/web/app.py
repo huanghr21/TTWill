@@ -247,28 +247,42 @@ class DemoManager:
         self.backend.initialize(self._load_seed())
         return {"status": "reset", "demo_dir": str(self.demo_dir)}
 
-    def preset_users(self, *, query: str = "", limit: int = 25) -> dict[str, Any]:
-        """返回供前端筛选与下拉选择的买家列表，支持在全部用户中按姓名/邮箱/城市检索。
+    def preset_users(
+        self,
+        *,
+        query: str = "",
+        city: str | None = None,
+        segment: str = "all",
+        limit: int = 40,
+    ) -> dict[str, Any]:
+        """返回供前端按条件筛选与下拉选择的买家列表，同时提供城市选项列表。
 
         Args:
             query: 可选搜索关键词，匹配姓名、邮箱、城市或用户 ID。
+            city: 可选城市精确过滤。
+            segment: 账户特征筛选，可选 all / rich（待发与已达兼有）/
+                pending / delivered / gift_card。
             limit: 最多返回的买家条数（1～100）。
 
         Returns:
-            包含 total_users 与 users 列表的字典；默认优先展示典型预设买家及订单丰富的买家。
+            包含 total_users、matched_users、cities 与 users 列表的字典。
         """
         snap = self.backend.export_snapshot()
         users_map = snap["users"]
         orders_map = snap["orders"]
         q = query.strip().casefold()
+        city_filter = city.strip() if city else ""
         preset_rank = {uid: idx for idx, uid in enumerate(PRESET_USER_IDS)}
+        all_cities = sorted({u["address"]["city"] for u in users_map.values()})
 
-        candidates: list[tuple[tuple[int, int, int, str], dict[str, Any]]] = []
+        candidates: list[tuple[tuple[int, int, int, int, str], dict[str, Any]]] = []
         for uid, user in users_map.items():
             full_name = f"{user['name']['last_name']}{user['name']['first_name']}"
             email = user["email"]
-            city = user["address"]["city"]
-            if q and not any(q in field.casefold() for field in (full_name, email, city, uid)):
+            user_city = user["address"]["city"]
+            if city_filter and user_city != city_filter:
+                continue
+            if q and not any(q in field.casefold() for field in (full_name, email, user_city, uid)):
                 continue
             user_orders = [orders_map[oid] for oid in user.get("orders", []) if oid in orders_map]
             pending_cnt = sum(1 for o in user_orders if o["status"] == "pending")
@@ -278,6 +292,14 @@ class DemoManager:
                 for pm in (user.get("payment_methods") or {}).values()
                 if pm.get("source") == "gift_card"
             )
+            if segment == "rich" and not (pending_cnt > 0 and delivered_cnt > 0):
+                continue
+            if segment == "pending" and pending_cnt == 0:
+                continue
+            if segment == "delivered" and delivered_cnt == 0:
+                continue
+            if segment == "gift_card" and gift_balance <= 0:
+                continue
             sort_key = (
                 0 if uid in preset_rank else 1,
                 preset_rank.get(uid, 9999),
@@ -293,7 +315,7 @@ class DemoManager:
                         "full_name": full_name,
                         "email": email,
                         "zip": user["address"]["zip"],
-                        "city": city,
+                        "city": user_city,
                         "order_count": len(user_orders),
                         "pending_count": pending_cnt,
                         "delivered_count": delivered_cnt,
@@ -306,6 +328,7 @@ class DemoManager:
         return {
             "total_users": len(users_map),
             "matched_users": len(candidates),
+            "cities": all_cities,
             "users": [item for _, item in candidates[:capped]],
         }
 
@@ -536,10 +559,12 @@ def create_app(
     @app.get("/api/demo/users")
     async def list_users(
         q: str = Query(default=""),
-        limit: int = Query(default=25, ge=1, le=100),
+        city: str | None = Query(default=None),
+        segment: str = Query(default="all"),
+        limit: int = Query(default=40, ge=1, le=100),
     ) -> dict[str, Any]:
-        """列出可供模拟登录的买家，支持按姓名、邮箱或城市检索全部买家库。"""
-        return manager.preset_users(query=q, limit=limit)
+        """列出可供模拟登录的买家，支持按账户特征、城市与关键词筛选全部买家库。"""
+        return manager.preset_users(query=q, city=city, segment=segment, limit=limit)
 
     @app.post("/api/session/open")
     async def open_session(req: OpenSessionRequest) -> dict[str, Any]:

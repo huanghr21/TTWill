@@ -31,16 +31,24 @@
           <span id="users-total-hint" class="hint-text"></span>
         </div>
         <div class="row">
-          <input id="user-filter" class="input input-sm" placeholder="按姓名/邮箱/城市筛选买家…" />
-          <button id="btn-filter-users" class="btn btn-secondary btn-sm">筛选</button>
+          <select id="user-segment" class="input input-sm">
+            <option value="all">全部买家</option>
+            <option value="rich">待发+已达兼有</option>
+            <option value="pending">有待发货订单</option>
+            <option value="delivered">有已送达订单</option>
+            <option value="gift_card">含礼品卡余额</option>
+          </select>
+          <select id="user-city" class="input input-sm">
+            <option value="">全部城市</option>
+          </select>
         </div>
         <div class="row mt-6">
           <select id="preset-users" class="input"></select>
           <button id="btn-login" class="btn btn-primary">登录</button>
         </div>
         <div class="row mt-6">
-          <input id="manual-email" class="input" placeholder="或直接输入任意买家邮箱…" />
-          <button id="btn-manual-login" class="btn btn-secondary">邮箱登录</button>
+          <input id="manual-email" class="input input-sm" placeholder="或直接输入任意买家邮箱…" />
+          <button id="btn-manual-login" class="btn btn-secondary btn-sm">邮箱登录</button>
         </div>
         <div id="user-summary" class="user-summary hidden"></div>
       </section>

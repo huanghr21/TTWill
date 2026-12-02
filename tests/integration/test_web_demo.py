@@ -65,11 +65,16 @@ def test_web_demo_api_end_to_end(tmp_path: Path, seed_snapshot: dict) -> None:
         assert home.status_code == 200
         assert "TTWill" in home.text
 
-        # 2. 预设买家与匿名商品浏览。
+        # 2. 预设买家（含城市与分群下拉筛选）与匿名商品浏览。
         users_resp = client.get("/api/demo/users")
         assert users_resp.status_code == 200
-        users_list = users_resp.json()["users"]
+        users_payload = users_resp.json()
+        users_list = users_payload["users"]
         assert any(u["email"] == "u1@example.com" for u in users_list)
+        assert "上海" in users_payload["cities"]
+        rich_resp = client.get("/api/demo/users?segment=rich&city=上海")
+        assert rich_resp.status_code == 200
+        assert any(u["user_id"] == "u1" for u in rich_resp.json()["users"])
 
         prods_resp = client.get("/api/products")
         assert prods_resp.status_code == 200
