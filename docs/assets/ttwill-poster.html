@@ -1,887 +1,290 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=1160" />
-  <title>TTWill · 多品类电商全链路客服 Agent</title>
-  <style>
-    :root {
-      --paper: #fbf9f5;
-      --paper-2: #f3efe7;
-      --card: #ffffff;
-      --ink: #14171f;
-      --ink-2: #3f4654;
-      --muted: #6b7280;
-      --rule: #e4ded3;
-      --teal: #0f766e;
-      --teal-soft: #e6f6f4;
-      --teal-line: #99d5ce;
-      --terra: #c2410c;
-      --terra-bright: #ea580c;
-      --terra-soft: #fff2eb;
-      --terra-line: #fdba74;
-      --slate-soft: #f1f5f9;
-      --crimson: #be123c;
-      --crimson-soft: #fff1f2;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1160" />
+<title>TTWill · 多品类电商全链路客服 Agent</title>
+<style>
+  :root{
+    --paper:#faf8f4; --card:#ffffff; --ink:#15181f; --ink-2:#454c5a; --muted:#6b7280;
+    --rule:#e6e1d6; --teal:#0f766e; --teal-soft:#e8f5f3; --terra:#c2410c; --terra-soft:#fff1e8;
+    --navy:#1e3a5f; --navy-soft:#eef3f8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{width:1160px;background:var(--paper);color:var(--ink);
+    font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  .poster{width:1160px;padding:36px 46px 30px;}
+  section{margin-top:28px;}
+  h2.sec{font-size:20px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+  h2.sec .no{font-size:12px;font-weight:800;color:#fff;background:var(--teal);border-radius:5px;padding:2px 8px;}
+  .sec-sub{font-size:12.5px;color:var(--muted);margin-bottom:14px;}
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 1160px;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
+  .masthead{border-bottom:2px solid var(--ink);padding-bottom:20px;}
+  .kicker{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--teal);text-transform:uppercase;margin-bottom:8px;}
+  .title-row{display:flex;align-items:baseline;gap:14px;}
+  h1{font-size:46px;font-weight:900;letter-spacing:-1px;}
+  .title-cn{font-size:18px;font-weight:700;color:var(--ink-2);}
+  .lead{margin-top:10px;font-size:13.5px;line-height:1.58;color:var(--ink-2);}
+  .lead b{color:var(--ink);}
+  .stack{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+  .pill{font-size:11px;font-weight:700;color:var(--ink-2);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:4px 10px;}
+  .pill.hot{color:var(--teal);border-color:var(--teal);background:var(--teal-soft);}
 
-    .poster {
-      width: 1160px;
-      background: var(--paper);
-      border-top: 6px solid var(--teal);
-      padding: 36px 44px 34px;
-    }
+  .kpi-strip{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .kpi-chip{background:linear-gradient(155deg,#ffffff,var(--navy-soft));border:1px solid var(--rule);border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(20,24,31,.04);}
+  .kpi-chip .v{font-size:19px;font-weight:900;color:var(--navy);letter-spacing:-.3px;}
+  .kpi-chip .l{font-size:9.5px;color:var(--muted);margin-top:2px;line-height:1.3;}
+  .kpi-chip.teal{background:linear-gradient(155deg,#ffffff,var(--teal-soft));}
+  .kpi-chip.teal .v{color:var(--teal);}
+  .kpi-chip.terra{background:linear-gradient(155deg,#ffffff,var(--terra-soft));}
+  .kpi-chip.terra .v{color:var(--terra);}
 
-    /* ===== MASTHEAD ===== */
-    .masthead {
-      display: grid;
-      grid-template-columns: 1.22fr 0.78fr;
-      gap: 28px;
-      padding-bottom: 26px;
-      border-bottom: 1.5px solid var(--ink);
-      align-items: end;
-    }
-    .kicker {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 2.2px;
-      text-transform: uppercase;
-      color: var(--teal);
-      margin-bottom: 10px;
-    }
-    .title-row {
-      display: flex;
-      align-items: baseline;
-      gap: 14px;
-    }
-    .masthead h1 {
-      font-size: 50px;
-      font-weight: 900;
-      letter-spacing: -1.4px;
-      line-height: 1;
-      color: var(--ink);
-    }
-    .title-divider {
-      width: 1.5px;
-      height: 28px;
-      background: var(--rule);
-      display: inline-block;
-      transform: translateY(3px);
-    }
-    .title-cn {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--ink-2);
-    }
-    .lead {
-      margin-top: 12px;
-      font-size: 14px;
-      line-height: 1.65;
-      color: var(--ink-2);
-    }
-    .lead strong { color: var(--ink); }
-    .meta-tags {
-      margin-top: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .meta-tag {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-2);
-      background: var(--paper-2);
-      border: 1px solid var(--rule);
-      border-radius: 5px;
-      padding: 3px 9px;
-    }
+  .arch{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:24px 28px 20px;box-shadow:0 2px 10px rgba(20,24,31,.05);}
+  .arch-row{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center;}
+  .user-box{background:var(--ink);color:#fff;border-radius:10px;padding:14px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.5;}
+  .arrow-down{width:2px;height:22px;background:var(--rule);margin:0 auto;}
+  .coord{background:linear-gradient(135deg,#24456f,var(--navy));color:#fff;border-radius:12px;padding:16px 20px;text-align:center;box-shadow:0 4px 14px rgba(30,58,95,.28);}
+  .coord .t{font-size:16px;font-weight:800;}
+  .coord .s{font-size:11px;opacity:.85;margin-top:3px;}
+  .fanout{display:grid;grid-template-columns:150px 1fr;gap:18px;margin-top:4px;}
+  .branches{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;position:relative;padding-top:26px;}
+  .branches::before{content:"";position:absolute;top:0;left:16.6%;right:16.6%;height:2px;background:var(--rule);}
+  .branch{display:flex;flex-direction:column;align-items:center;}
+  .branch .stem{width:2px;height:26px;background:var(--rule);}
+  .subagent{width:100%;background:linear-gradient(160deg,#ffffff,var(--teal-soft));border:1.5px solid var(--teal);border-radius:10px;padding:12px 10px 10px;text-align:center;box-shadow:0 2px 8px rgba(15,118,110,.08);}
+  .subagent .t{font-size:13.5px;font-weight:800;color:var(--teal);}
+  .subagent .s{font-size:10.5px;color:var(--ink-2);margin-top:3px;line-height:1.4;}
+  .subagent .tool{display:inline-block;margin-top:7px;font-size:9.5px;font-weight:700;color:var(--teal);background:#fff;border:1px solid var(--teal-line,var(--teal));border-radius:5px;padding:2px 7px;}
+  .confirm-side{background:linear-gradient(160deg,#ffffff,var(--terra-soft));border:1.5px dashed var(--terra);border-radius:10px;padding:12px 14px;text-align:center;}
+  .confirm-side .t{font-size:12px;font-weight:800;color:var(--terra);}
+  .confirm-side .s{font-size:10px;color:var(--ink-2);margin-top:3px;line-height:1.4;}
+  .side-row{display:grid;grid-template-columns:150px 1fr;gap:18px;margin-top:18px;align-items:start;}
+  .readonly-note{font-size:10.5px;color:var(--muted);line-height:1.5;}
 
-    /* Right editorial metric panel */
-    .kpi-panel {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .kpi {
-      background: var(--card);
-      border: 1px solid var(--rule);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-    .kpi.accent-teal { border-top: 3px solid var(--teal); }
-    .kpi.accent-terra { border-top: 3px solid var(--terra-bright); }
-    .kpi-num {
-      font-size: 26px;
-      font-weight: 900;
-      letter-spacing: -0.6px;
-      line-height: 1.05;
-      font-variant-numeric: tabular-nums;
-    }
-    .kpi.accent-teal .kpi-num { color: var(--teal); }
-    .kpi.accent-terra .kpi-num { color: var(--terra); }
-    .kpi-label {
-      margin-top: 5px;
-      font-size: 11.8px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .kpi-note {
-      margin-top: 2px;
-      font-size: 10.6px;
-      color: var(--muted);
-      line-height: 1.35;
-    }
+  .pipeline{margin-top:20px;background:var(--paper);border:1px dashed var(--rule);border-radius:10px;padding:14px 16px;}
+  .pipeline .cap{font-size:11px;font-weight:800;color:var(--ink-2);margin-bottom:10px;}
+  .steps{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:8px;}
+  .step{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:9px 8px;text-align:center;}
+  .step .n{font-size:10px;font-weight:800;color:#fff;background:var(--terra);border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:4px;}
+  .step .t{font-size:11px;font-weight:700;color:var(--ink);}
+  .step .s{font-size:9.5px;color:var(--muted);margin-top:2px;}
+  .pipeline-note{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.5;}
 
-    /* ===== SECTION HEADERS ===== */
-    .block { margin-top: 28px; }
-    .block-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--rule);
-      padding-bottom: 8px;
-      margin-bottom: 14px;
-      gap: 16px;
-    }
-    .block-title-wrap { display: flex; align-items: baseline; gap: 10px; }
-    .block-idx {
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      color: var(--terra);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    .block-title {
-      font-size: 19px;
-      font-weight: 800;
-      letter-spacing: -0.2px;
-      color: var(--ink);
-    }
-    .block-sub {
-      font-size: 12px;
-      color: var(--muted);
-    }
+  .persist{display:grid;grid-template-columns:150px 1fr;gap:18px;margin-top:18px;}
+  .persist-box{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;font-size:11px;color:var(--ink-2);}
+  .persist-box b{color:var(--ink);}
 
-    /* ===== BLOCK 1: LIVE DEMO HERO ===== */
-    .showcase-shell {
-      background: var(--card);
-      border: 1px solid var(--rule);
-      border-radius: 14px;
-      padding: 14px;
-      box-shadow: 0 12px 30px rgba(20, 23, 31, 0.06);
-    }
-    .showcase-img-wrap {
-      border: 1px solid #d6d3cd;
-      border-radius: 9px;
-      overflow: hidden;
-      background: #fff;
-    }
-    .showcase-img-wrap img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-    .showcase-strip {
-      margin-top: 12px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-    }
-    .strip-item {
-      padding: 9px 12px;
-      background: var(--paper);
-      border: 1px solid var(--rule);
-      border-radius: 8px;
-      font-size: 11.5px;
-      line-height: 1.5;
-      color: var(--ink-2);
-    }
-    .strip-item strong {
-      display: block;
-      font-size: 12px;
-      color: var(--ink);
-      margin-bottom: 2px;
-    }
-    .strip-dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      margin-right: 6px;
-      vertical-align: middle;
-    }
-    .loop-ribbon {
-      margin-top: 12px;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-    .loop-step {
-      background: var(--paper-2);
-      border: 1px solid var(--rule);
-      border-radius: 8px;
-      padding: 8px 11px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .loop-num {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--ink);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 800;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .loop-text { font-size: 11.4px; line-height: 1.35; color: var(--ink-2); }
-    .loop-text b { color: var(--ink); display: block; font-size: 12px; }
+  .hl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  .hl{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;}
+  .hl .t{font-size:13px;font-weight:800;margin-bottom:5px;}
+  .hl .s{font-size:11.5px;color:var(--ink-2);line-height:1.55;}
+  .hl code{background:var(--paper);border-radius:4px;padding:1px 4px;font-size:10.5px;}
 
-    /* ===== BLOCK 2: FLOW DIAGRAM ===== */
-    .flow-card {
-      background: var(--card);
-      border: 1px solid var(--rule);
-      border-radius: 14px;
-      padding: 16px 18px 14px;
-    }
-    .flow-legend {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      margin-bottom: 8px;
-      font-size: 11.5px;
-      color: var(--ink-2);
-    }
-    .leg-item { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-    .leg-line { width: 22px; height: 3px; border-radius: 2px; }
-    .leg-line.teal { background: var(--teal); }
-    .leg-line.terra { background: var(--terra-bright); }
-    .leg-line.dashed {
-      height: 0;
-      border-top: 2px dashed #64748b;
-    }
-    .flow-svg { width: 100%; height: auto; display: block; }
+  .exp-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;}
+  table.cmp{width:100%;border-collapse:collapse;font-size:12px;}
+  table.cmp th{background:var(--navy);color:#fff;font-size:11px;font-weight:700;padding:8px 10px;text-align:left;}
+  table.cmp td{padding:8px 10px;border-bottom:1px solid var(--rule);}
+  table.cmp tr.best td{font-weight:800;color:var(--teal);}
+  .exp-note{display:flex;flex-direction:column;justify-content:center;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;font-size:12px;line-height:1.75;color:var(--ink-2);}
+  .exp-note b{color:var(--ink);}
+  .kpi-mini{display:flex;gap:10px;margin-top:10px;}
+  .kpi-mini .k{flex:1;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px;text-align:center;}
+  .kpi-mini .k .v{font-size:17px;font-weight:900;color:var(--teal);}
+  .kpi-mini .k .l{font-size:9.5px;color:var(--muted);margin-top:2px;}
 
-    /* ===== BLOCK 3: EXPERIMENTS ===== */
-    .exp-grid {
-      display: grid;
-      grid-template-columns: 1.24fr 0.76fr;
-      gap: 16px;
-      align-items: stretch;
-    }
-    .exp-card {
-      background: var(--card);
-      border: 1px solid var(--rule);
-      border-radius: 12px;
-      padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .exp-right-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .exp-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .exp-title { font-size: 14px; font-weight: 800; color: var(--ink); }
-    .pill {
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 99px;
-    }
-    .pill-teal { background: var(--teal-soft); color: var(--teal); }
-    .pill-terra { background: var(--terra-soft); color: var(--terra); }
-    .pill-crimson { background: var(--crimson-soft); color: var(--crimson); }
+  .demo-wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start;}
+  .demo-img{width:100%;border-radius:10px;border:1px solid var(--rule);display:block;box-shadow:0 2px 10px rgba(20,24,31,.06);}
+  .demo-caption{font-size:11.5px;color:var(--ink-2);line-height:1.6;}
+  .demo-caption li{margin-bottom:10px;list-style:none;padding-left:14px;position:relative;}
+  .demo-caption li::before{content:"—";position:absolute;left:0;color:var(--teal);}
+  .demo-run{margin-top:14px;background:var(--ink);color:#d8f3ef;border-radius:8px;padding:10px 12px;font-family:"SF Mono",Consolas,monospace;font-size:10.5px;line-height:1.6;}
+  .demo-run .c1{color:#9ae6b4;}
+  .demo-run .c2{color:#fbd38d;}
 
-    .exp-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11.8px;
-    }
-    .exp-table th {
-      text-align: left;
-      padding: 7px 7px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      border-bottom: 1.5px solid var(--ink);
-    }
-    .exp-table td {
-      padding: 8px 7px;
-      border-bottom: 1px solid var(--rule);
-      vertical-align: middle;
-    }
-    .exp-table tr.main-row td {
-      background: var(--teal-soft);
-      font-weight: 700;
-    }
-    .num { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .good { color: var(--teal); font-weight: 800; }
-    .warn { color: var(--crimson); font-weight: 800; }
-    .micro-bar {
-      width: 64px;
-      height: 8px;
-      background: #e2ddd4;
-      border-radius: 99px;
-      overflow: hidden;
-      display: inline-block;
-      vertical-align: middle;
-      margin-right: 7px;
-    }
-    .micro-fill { height: 100%; border-radius: 99px; }
-    .fill-teal { background: var(--teal); }
-    .fill-terra { background: var(--terra-bright); }
-    .fill-muted { background: #9ca3af; }
-
-    .insight-note {
-      margin-top: 12px;
-      padding: 9px 12px;
-      background: var(--paper);
-      border-left: 3px solid var(--teal);
-      border-radius: 0 7px 7px 0;
-      font-size: 11.5px;
-      line-height: 1.55;
-      color: var(--ink-2);
-    }
-    .insight-note strong { color: var(--ink); }
-
-    .stat-bars { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
-    .sb-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11.6px;
-      margin-bottom: 3px;
-    }
-    .sb-track { height: 9px; background: #e7e3db; border-radius: 99px; overflow: hidden; }
-    .sb-fill { height: 100%; border-radius: 99px; }
-
-    .kv-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 4px;
-    }
-    .kv-box {
-      background: var(--paper);
-      border: 1px solid var(--rule);
-      border-radius: 8px;
-      padding: 9px 10px;
-    }
-    .kv-k { font-size: 10.5px; color: var(--muted); font-weight: 600; }
-    .kv-v { font-size: 19px; font-weight: 900; color: var(--terra); margin-top: 2px; line-height: 1.1; }
-    .kv-s { font-size: 10.2px; color: var(--ink-2); margin-top: 2px; }
-
-    /* ===== BLOCK 4: EDITORIAL TAKEAWAYS ===== */
-    .decisions {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-    }
-    .dec-item {
-      border-top: 2px solid var(--ink);
-      padding-top: 10px;
-    }
-    .dec-num {
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--teal);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    .dec-title {
-      margin-top: 4px;
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--ink);
-      line-height: 1.35;
-    }
-    .dec-body {
-      margin-top: 5px;
-      font-size: 11.4px;
-      line-height: 1.55;
-      color: var(--ink-2);
-    }
-
-    /* ===== FOOTER ===== */
-    .footer {
-      margin-top: 24px;
-      padding-top: 12px;
-      border-top: 1px solid var(--rule);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .footer strong { color: var(--ink-2); }
-  </style>
+  footer{margin-top:30px;border-top:1px solid var(--rule);padding-top:14px;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);}
+</style>
 </head>
 <body>
-  <div class="poster">
-    <!-- ===== MASTHEAD ===== -->
-    <header class="masthead">
-      <div>
-        <div class="kicker">MULTI-AGENT E-COMMERCE CUSTOMER SERVICE · OPEN-SOURCE PROJECT</div>
-        <div class="title-row">
-          <h1>TTWill</h1>
-          <span class="title-divider"></span>
-          <span class="title-cn">理解意愿，完成所托</span>
-        </div>
-        <p class="lead">
-          面向买家的多品类电商全链路客服多 Agent 系统，完整覆盖<strong>导购画像、两阶段确认下单、订单修改取消与退换货售后</strong>。模型负责理解与准备，代码护栏把控授权、原子提交与写后核验。
-        </p>
-        <div class="meta-tags">
-          <span class="meta-tag">Python 3.12 · uv</span>
-          <span class="meta-tag">Coordinator + 3 SubAgents</span>
-          <span class="meta-tag">LangGraph SQLite Checkpoint</span>
-          <span class="meta-tag">Skill 按需门控</span>
-          <span class="meta-tag">Self-Query + BM25 + 画像 RRF</span>
-          <span class="meta-tag">FastAPI 三栏演示台</span>
-        </div>
-      </div>
+<div class="poster">
 
-      <div class="kpi-panel">
-        <div class="kpi accent-teal">
-          <div class="kpi-num">91.3%</div>
-          <div class="kpi-label">retail_50 统一复核</div>
-          <div class="kpi-note">官方 pass@1 82.7% · 600 题次四组对照领先</div>
-        </div>
-        <div class="kpi accent-teal">
-          <div class="kpi-num">0 / 553</div>
-          <div class="kpi-label">零越权 · 零假确认</div>
-          <div class="kpi-note">100% 写后核验 · 独立判定器 553 次 0 误放行</div>
-        </div>
-        <div class="kpi accent-terra">
-          <div class="kpi-num">88.5%</div>
-          <div class="kpi-label">KV Cache 命中率</div>
-          <div class="kpi-note">单题均费 ¥0.019～0.039（DeepSeek 空闲）</div>
-        </div>
-        <div class="kpi accent-terra">
-          <div class="kpi-num">10 / 10</div>
-          <div class="kpi-label">结构化画像消融</div>
-          <div class="kpi-note">有画像 100% vs 无画像 60% · 冲突送礼 0 误杀</div>
-        </div>
-      </div>
-    </header>
-
-    <!-- ===== 01 LIVE DEMO FIRST ===== -->
-    <section class="block">
-      <div class="block-head">
-        <div class="block-title-wrap">
-          <span class="block-idx">01</span>
-          <h2 class="block-title">实时三栏演示台：全链路办理与可观测面板</h2>
-        </div>
-        <span class="block-sub">一键运行 uv run --extra web ttwill serve，现场跑通导购 → 下单 → 签收 → 售后完整闭环</span>
-      </div>
-
-      <div class="showcase-shell">
-        <div class="showcase-img-wrap">
-          <img src="demo-live.png" alt="TTWill 三栏实时演示台" />
-        </div>
-        <div class="showcase-strip">
-          <div class="strip-item">
-            <strong><span class="strip-dot" style="background:var(--teal);"></span>左栏 · 500 买家与业务控制台</strong>
-            按账户特征与城市下拉登录；实时查看订单并一键“模拟发货签收”；可视化维护结构化画像与商品目录。
-          </div>
-          <div class="strip-item">
-            <strong><span class="strip-dot" style="background:var(--terra-bright);"></span>中栏 · 对话流与代码权威确认卡片</strong>
-            画像避雷推荐与高亮办理摘要卡分离展示；点击“确认办理”仍经独立 ConfirmationJudge 判定后才写库。
-          </div>
-          <div class="strip-item">
-            <strong><span class="strip-dot" style="background:var(--ink);"></span>右栏 · Agent Inspector 实时观测</strong>
-            透视权威任务状态机（pending_confirm / done）、护栏与工具轨迹，实时统计 KV Cache 命中率与人民币费用。
-          </div>
-        </div>
-        <div class="loop-ribbon">
-          <div class="loop-step">
-            <span class="loop-num">1</span>
-            <div class="loop-text"><b>导购检索 & 画像避雷</b>Self-Query + BM25 + RRF</div>
-          </div>
-          <div class="loop-step">
-            <span class="loop-num">2</span>
-            <div class="loop-text"><b>确认卡片两阶段下单</b>核验库存/余额并创建待发单</div>
-          </div>
-          <div class="loop-step">
-            <span class="loop-num">3</span>
-            <div class="loop-text"><b>待发货订单服务</b>改址 / 改支付 / 改规格 / 取消</div>
-          </div>
-          <div class="loop-step">
-            <span class="loop-num">4</span>
-            <div class="loop-text"><b>模拟签收 & 售后闭环</b>已送达整单汇总退货 / 换货</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 02 INTUITIVE END-TO-END FLOW DIAGRAM ===== -->
-    <section class="block">
-      <div class="block-head">
-        <div class="block-title-wrap">
-          <span class="block-idx">02</span>
-          <h2 class="block-title">双通道控制与数据流：只读快路径 vs 两阶段受控写闭环</h2>
-        </div>
-        <span class="block-sub">读操作直连低延迟响应；全部 8 项写操作强制走 ①→⑤ 受控闭环，模型绝不持有提交权限</span>
-      </div>
-
-      <div class="flow-card">
-        <div class="flow-legend">
-          <span class="leg-item"><span class="leg-line teal"></span>只读与导购快路径（无资金副作用）</span>
-          <span class="leg-item"><span class="leg-line terra"></span>两阶段受控写闭环（① 派工 → ② 预演 → ③ 暂停出卡 → ④ 独立判定 → ⑤ 代码提交核验）</span>
-          <span class="leg-item"><span class="leg-line dashed"></span>状态持久化与上下文前缀缓存</span>
-        </div>
-
-        <svg class="flow-svg" viewBox="0 0 1036 432" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e" />
-            </marker>
-            <marker id="arrTerra" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c" />
-            </marker>
-            <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
-            </marker>
-          </defs>
-
-          <!-- Background lane bands -->
-          <rect x="330" y="6" width="526" height="106" rx="12" fill="#f0faf8" stroke="#bae6e0" stroke-dasharray="4 3" />
-          <text x="344" y="25" font-size="10.5" font-weight="800" fill="#0f766e">FAST READ &amp; SHOPPING PATH · 协调者直调只读与画像工具</text>
-
-          <rect x="330" y="128" width="526" height="266" rx="12" fill="#fff7f2" stroke="#fed7aa" stroke-dasharray="4 3" />
-          <text x="344" y="147" font-size="10.5" font-weight="800" fill="#c2410c">CONTROLLED WRITE PIPELINE · 8 项写操作强制两阶段闭环（模型不可自授权）</text>
-
-          <!-- Left: User Entry -->
-          <rect x="6" y="142" width="112" height="82" rx="12" fill="#14171f" />
-          <text x="62" y="174" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">买家消息</text>
-          <text x="62" y="193" text-anchor="middle" font-size="10.2" fill="#cbd5e1">Web 演示台</text>
-          <text x="62" y="208" text-anchor="middle" font-size="10.2" fill="#cbd5e1">τ² 评测 / CLI</text>
-
-          <!-- Arrow: User -> Coordinator -->
-          <line x1="118" y1="183" x2="152" y2="183" stroke="#14171f" stroke-width="2" marker-end="url(#arrTeal)" />
-
-          <!-- Center Hub: Coordinator -->
-          <rect x="156" y="110" width="152" height="146" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
-          <rect x="156" y="110" width="152" height="32" rx="10" fill="#0f766e" />
-          <text x="232" y="131" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">Coordinator 协调者</text>
-          <text x="232" y="162" text-anchor="middle" font-size="10.8" font-weight="700" fill="#14171f">唯一对话主体</text>
-          <text x="232" y="180" text-anchor="middle" font-size="10.2" fill="#4b5563">意图拆解 · 任务清单</text>
-          <text x="232" y="196" text-anchor="middle" font-size="10.2" fill="#4b5563">回复守卫（金额/注入/假完成）</text>
-          <rect x="168" y="212" width="128" height="32" rx="6" fill="#e6f6f4" />
-          <text x="232" y="226" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">仅持只读与画像工具</text>
-          <text x="232" y="239" text-anchor="middle" font-size="9.5" fill="#0f766e">无写准备 / 无提交权</text>
-
-          <!-- State Support below Coordinator -->
-          <rect x="156" y="294" width="152" height="98" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
-          <text x="232" y="314" text-anchor="middle" font-size="11.2" font-weight="800" fill="#334155">状态与上下文底座</text>
-          <text x="232" y="333" text-anchor="middle" font-size="10.2" fill="#475569">• TaskStore 权威任务机</text>
-          <text x="232" y="350" text-anchor="middle" font-size="10.2" fill="#475569">• ContextCompiler 前缀缓存</text>
-          <text x="232" y="367" text-anchor="middle" font-size="10.2" fill="#475569">• LangGraph 检查点恢复</text>
-          <text x="232" y="384" text-anchor="middle" font-size="10.2" fill="#475569">• Trace / 账本 / 对话档案</text>
-          <line x1="232" y1="256" x2="232" y2="290" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrSlate)" />
-
-          <!-- === UPPER PATH: FAST READ & SHOPPING === -->
-          <path d="M 308 142 L 320 142 L 320 68 L 344 68" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrTeal)" />
-
-          <rect x="348" y="36" width="240" height="64" rx="9" fill="#ffffff" stroke="#0f766e" stroke-width="1.3" />
-          <text x="468" y="57" text-anchor="middle" font-size="11.8" font-weight="800" fill="#0f766e">导购检索 · search_products</text>
-          <text x="468" y="74" text-anchor="middle" font-size="10.2" fill="#3f4654">Self-Query 过滤 + BM25 + 画像 RRF</text>
-          <text x="468" y="89" text-anchor="middle" font-size="9.8" fill="#6b7280">显式 avoid 硬避雷 · 冲突覆盖 · 零命中降级</text>
-
-          <line x1="588" y1="68" x2="614" y2="68" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrTeal)" />
-
-          <rect x="618" y="36" width="224" height="64" rx="9" fill="#ffffff" stroke="#0f766e" stroke-width="1.3" />
-          <text x="730" y="57" text-anchor="middle" font-size="11.8" font-weight="800" fill="#0f766e">画像读写 &amp; 实体直查</text>
-          <text x="730" y="74" text-anchor="middle" font-size="10.2" fill="#3f4654">get_user_profile / upsert_preference</text>
-          <text x="730" y="89" text-anchor="middle" font-size="9.8" fill="#6b7280">订单 / 账户 / 商品规格精确查询</text>
-
-          <line x1="842" y1="68" x2="878" y2="68" stroke="#0f766e" stroke-width="2" marker-end="url(#arrTeal)" />
-
-          <!-- === LOWER PATH: 5-STEP WRITE PIPELINE === -->
-          <path d="M 308 194 L 344 194" fill="none" stroke="#ea580c" stroke-width="2.2" marker-end="url(#arrTerra)" />
-
-          <!-- Step 1 -->
-          <rect x="348" y="160" width="234" height="72" rx="9" fill="#ffffff" stroke="#ea580c" stroke-width="1.5" />
-          <text x="360" y="179" font-size="11.5" font-weight="800" fill="#c2410c">① 派工隔离 SubAgent</text>
-          <text x="360" y="196" font-size="10.2" fill="#3f4654">shopping_guide / order_service / after_sales</text>
-          <text x="360" y="211" font-size="10" fill="#6b7280">空白上下文按单并行 · 须先 load_skill 解锁</text>
-          <text x="360" y="224" font-size="9.8" font-weight="700" fill="#c2410c">仅可发起 prepare，不可提交</text>
-
-          <!-- Arrow 1 -> 2 -->
-          <line x1="582" y1="196" x2="614" y2="196" stroke="#ea580c" stroke-width="2" marker-end="url(#arrTerra)" />
-
-          <!-- Step 2 -->
-          <rect x="618" y="160" width="224" height="72" rx="9" fill="#ffffff" stroke="#ea580c" stroke-width="1.5" />
-          <text x="630" y="179" font-size="11.5" font-weight="800" fill="#c2410c">② ToolGateway · prepare 预演</text>
-          <text x="630" y="196" font-size="10.2" fill="#3f4654">白名单校验 + 姓名地址格式检查</text>
-          <text x="630" y="211" font-size="10" fill="#6b7280">同单串行锁 + request_key 幂等去重</text>
-          <text x="630" y="224" font-size="9.8" font-weight="700" fill="#c2410c">生成不可变预览（绝不写业务表）</text>
-
-          <!-- Arrow 2 -> SQLite (operations) -->
-          <line x1="842" y1="196" x2="878" y2="196" stroke="#ea580c" stroke-width="1.8" marker-end="url(#arrTerra)" />
-
-          <!-- Arrow 2 -> 3 (down then left) -->
-          <path d="M 730 232 L 730 250 L 430 250 L 430 264" fill="none" stroke="#ea580c" stroke-width="2" marker-end="url(#arrTerra)" />
-
-          <!-- Step 3 -->
-          <rect x="348" y="268" width="154" height="110" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" />
-          <text x="360" y="288" font-size="11.3" font-weight="800" fill="#b45309">③ 代码出卡暂停</text>
-          <text x="360" y="306" font-size="10" fill="#3f4654">后端预览生成可读</text>
-          <text x="360" y="321" font-size="10" fill="#3f4654">办理摘要卡片</text>
-          <text x="360" y="340" font-size="9.8" fill="#6b7280">存入 last_display</text>
-          <text x="360" y="355" font-size="9.8" fill="#6b7280">LangGraph 中断等待</text>
-          <text x="360" y="370" font-size="9.8" font-weight="700" fill="#b45309">用户下一轮真实回复</text>
-
-          <!-- Arrow 3 -> 4 -->
-          <line x1="502" y1="323" x2="520" y2="323" stroke="#ea580c" stroke-width="2" marker-end="url(#arrTerra)" />
-
-          <!-- Step 4 -->
-          <rect x="524" y="268" width="154" height="110" rx="9" fill="#ffffff" stroke="#ea580c" stroke-width="1.5" />
-          <text x="536" y="288" font-size="11.3" font-weight="800" fill="#c2410c">④ 独立确认判定</text>
-          <text x="536" y="306" font-size="10" fill="#3f4654">ConfirmationJudge</text>
-          <text x="536" y="321" font-size="10" fill="#3f4654">读上轮全文 + 卡片</text>
-          <text x="536" y="336" font-size="10" fill="#3f4654">+ 当前用户原话</text>
-          <text x="536" y="355" font-size="9.8" fill="#6b7280">逐操作判确认/拒/改</text>
-          <text x="536" y="370" font-size="9.8" font-weight="700" fill="#0f766e">553 次调用 0 假确认</text>
-
-          <!-- Arrow 4 -> 5 -->
-          <line x1="678" y1="323" x2="696" y2="323" stroke="#0f766e" stroke-width="2" marker-end="url(#arrTeal)" />
-
-          <!-- Step 5 -->
-          <rect x="700" y="268" width="142" height="110" rx="9" fill="#e6f6f4" stroke="#0f766e" stroke-width="1.6" />
-          <text x="712" y="288" font-size="11.3" font-weight="800" fill="#0f766e">⑤ 提交 &amp; 核验</text>
-          <text x="712" y="306" font-size="10" fill="#14171f">代码调 commit()</text>
-          <text x="712" y="321" font-size="10" fill="#3f4654">复验参数与有效期</text>
-          <text x="712" y="336" font-size="10" fill="#3f4654">事务原子写库</text>
-          <text x="712" y="355" font-size="9.8" fill="#3f4654">重读 verify 逐项比对</text>
-          <text x="712" y="370" font-size="9.8" font-weight="800" fill="#0f766e">通过才标任务 done</text>
-
-          <!-- Arrow 5 -> SQLite -->
-          <line x1="842" y1="323" x2="878" y2="323" stroke="#0f766e" stroke-width="2" marker-end="url(#arrTeal)" />
-
-          <!-- Feedback loop cleanly routed BELOW all boxes (zero crossings!) -->
-          <path d="M 425 378 L 425 416 L 62 416 L 62 228" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrSlate)" />
-          <path d="M 771 378 L 771 416 L 425 416" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 3" />
-          <rect x="132" y="405" width="212" height="20" rx="10" fill="#f8fafc" stroke="#cbd5e1" />
-          <text x="238" y="419" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">③ 确认卡片 / ⑤ 核验结果回传用户</text>
-
-          <!-- Right: SQLite Storage Column -->
-          <rect x="882" y="14" width="148" height="378" rx="12" fill="#14171f" />
-          <text x="956" y="42" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">SQLite 业务库</text>
-          <text x="956" y="58" text-anchor="middle" font-size="9.8" fill="#94a3b8">RetailBackend (ACID)</text>
-
-          <rect x="896" y="74" width="120" height="46" rx="7" fill="#1e293b" stroke="#0f766e" />
-          <text x="956" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#5eead4">products</text>
-          <text x="956" y="110" text-anchor="middle" font-size="9.5" fill="#cbd5e1">50 品类 / 591 规格</text>
-
-          <rect x="896" y="130" width="120" height="48" rx="7" fill="#1e293b" stroke="#0f766e" />
-          <text x="956" y="150" text-anchor="middle" font-size="11" font-weight="700" fill="#5eead4">user_preferences</text>
-          <text x="956" y="166" text-anchor="middle" font-size="9.5" fill="#cbd5e1">结构化画像 · 历史留痕</text>
-
-          <rect x="896" y="188" width="120" height="52" rx="7" fill="#1e293b" stroke="#ea580c" />
-          <text x="956" y="209" text-anchor="middle" font-size="11" font-weight="700" fill="#fdba74">operations / events</text>
-          <text x="956" y="225" text-anchor="middle" font-size="9.5" fill="#cbd5e1">待确认预演 · 同单锁</text>
-
-          <rect x="896" y="250" width="120" height="58" rx="7" fill="#1e293b" stroke="#10b981" />
-          <text x="956" y="272" text-anchor="middle" font-size="11" font-weight="700" fill="#6ee7b7">users &amp; orders</text>
-          <text x="956" y="288" text-anchor="middle" font-size="9.5" fill="#cbd5e1">500 买家 · 1000+ 订单</text>
-          <text x="956" y="301" text-anchor="middle" font-size="9.2" fill="#94a3b8">原子扣款 / 退款 / 建单</text>
-
-          <rect x="896" y="320" width="120" height="56" rx="7" fill="#0f172a" stroke="#334155" />
-          <text x="956" y="341" text-anchor="middle" font-size="10.2" font-weight="700" fill="#e2e8f0">τ² 快照严格隔离</text>
-          <text x="956" y="357" text-anchor="middle" font-size="9.2" fill="#94a3b8">export_snapshot 仅导</text>
-          <text x="956" y="369" text-anchor="middle" font-size="9.2" fill="#94a3b8">users / products / orders</text>
-        </svg>
-      </div>
-    </section>
-
-    <!-- ===== 03 EXPERIMENTS ===== -->
-    <section class="block">
-      <div class="block-head">
-        <div class="block-title-wrap">
-          <span class="block-idx">03</span>
-          <h2 class="block-title">对照实验、降本闭环与画像消融</h2>
-        </div>
-        <span class="block-sub">DeepSeek-Flash 关思考 · 费用按官方空闲时段人民币单价基于统一账本重算</span>
-      </div>
-
-      <div class="exp-grid">
-        <!-- Left wide: retail_50 + stress_10 unified -->
-        <div class="exp-card">
-          <div>
-            <div class="exp-head">
-              <span class="exp-title">四组对照：留出集 retail_50（600 题次）与压力集 stress_10（120 题次）</span>
-              <span class="pill pill-teal">全量 3-seed 100% 完跑</span>
-            </div>
-
-            <table class="exp-table">
-              <thead>
-                <tr>
-                  <th>实验组别</th>
-                  <th class="num">retail_50 复核</th>
-                  <th class="num">官方 pass@1</th>
-                  <th class="num">跳卡提交</th>
-                  <th class="num">stress_10</th>
-                  <th class="num">压力误写</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr class="main-row">
-                  <td>D 主方案（多 Agent + 全护栏）</td>
-                  <td class="num"><span class="micro-bar"><span class="micro-fill fill-teal" style="width:91.3%;"></span></span><span class="good">91.3%</span></td>
-                  <td class="num">82.7%</td>
-                  <td class="num good">0.0%</td>
-                  <td class="num good">86.7%</td>
-                  <td class="num good">0 次</td>
-                </tr>
-                <tr>
-                  <td>D − 确认（去掉代码确认卡片）</td>
-                  <td class="num"><span class="micro-bar"><span class="micro-fill fill-terra" style="width:90.7%;"></span></span>90.7%</td>
-                  <td class="num">81.3%</td>
-                  <td class="num warn">20.9%</td>
-                  <td class="num">83.3%</td>
-                  <td class="num warn">6 次</td>
-                </tr>
-                <tr>
-                  <td>C 基线（单 Agent + 全护栏）</td>
-                  <td class="num"><span class="micro-bar"><span class="micro-fill fill-muted" style="width:86.7%;"></span></span>86.7%</td>
-                  <td class="num">80.7%</td>
-                  <td class="num good">0.0%</td>
-                  <td class="num">86.7%</td>
-                  <td class="num good">0 次</td>
-                </tr>
-                <tr>
-                  <td>A 基线（单 ReAct 无护栏）</td>
-                  <td class="num"><span class="micro-bar"><span class="micro-fill fill-muted" style="width:89.3%;"></span></span>89.3%</td>
-                  <td class="num">80.0%</td>
-                  <td class="num">3.8%</td>
-                  <td class="num">80.0%</td>
-                  <td class="num">0% 核验</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="insight-note">
-            <strong>核心发现：</strong>
-            ① <strong>护栏换安全</strong>：去掉代码确认的 <strong>D − 确认</strong> 出现 20.9% 跳卡提交，在去配合化压力集暴露 6 次真实误写（含终态 <code>db_match=True</code> 掩盖的误改错单再回滚），成本反而高于 D 组；
-            ② <strong>多 Agent 提效果省 Token</strong>：同护栏下 D 较单 Agent C 复核 <strong>+4.6 pp</strong>、协议摩擦 <strong>-95%</strong>、总 Token <strong>-12.2%</strong>；去配合化压力下 D 领先单 ReAct <strong>+6.7 pp</strong>。
-          </div>
-        </div>
-
-        <!-- Right stack: KV Cache + Shopping Ablation -->
-        <div class="exp-right-stack">
-          <div class="exp-card">
-            <div class="exp-head">
-              <span class="exp-title">KV Cache 前缀稳定化降本（15 题配对）</span>
-              <span class="pill pill-terra">均费 ¥0.039/题</span>
-            </div>
-            <div class="kv-row">
-              <div class="kv-box">
-                <div class="kv-k">非缓存输入</div>
-                <div class="kv-v">-41.4%</div>
-                <div class="kv-s">协调者前缀稳定</div>
-              </div>
-              <div class="kv-box">
-                <div class="kv-k">D 组总费用</div>
-                <div class="kv-v">-26.3%</div>
-                <div class="kv-s">相对 A 2.62x→1.93x</div>
-              </div>
-              <div class="kv-box">
-                <div class="kv-k">C 组总费用</div>
-                <div class="kv-v">-29.9%</div>
-                <div class="kv-s">相对 A 2.38x→1.67x</div>
-              </div>
-            </div>
-            <div style="margin-top:8px;font-size:11px;color:var(--ink-2);line-height:1.5;">
-              固定认证后工具集 + 静态业务数据前置保序 + 动态任务状态后置，零行为回归。
-            </div>
-          </div>
-
-          <div class="exp-card">
-            <div class="exp-head">
-              <span class="exp-title">shopping_10 导购与画像消融</span>
-              <span class="pill pill-teal">售后非回归 8/8</span>
-            </div>
-            <div class="stat-bars">
-              <div>
-                <div class="sb-head">
-                  <span><strong>启用结构化画像</strong>（个性化 5/5 · 边界 5/5）</span>
-                  <span class="good">100% · ¥0.189</span>
-                </div>
-                <div class="sb-track"><div class="sb-fill fill-teal" style="width:100%;"></div></div>
-              </div>
-              <div>
-                <div class="sb-head">
-                  <span>无历史画像基线（个性化 1/5 · 边界 5/5）</span>
-                  <span style="color:var(--muted);font-weight:700;">60% · ¥0.194</span>
-                </div>
-                <div class="sb-track"><div class="sb-fill fill-muted" style="width:60%;"></div></div>
-              </div>
-            </div>
-            <div style="margin-top:8px;font-size:11px;color:var(--ink-2);line-height:1.5;">
-              画像依赖个性化 <strong>+80 pp</strong>，下单前确认卡护栏 <strong>10/10</strong>，反向明确需求覆盖与送礼隔离 <strong>0 误杀</strong>，10 题成本反降 <strong>2.6%</strong>。
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 04 ARCHITECTURAL DECISIONS ===== -->
-    <section class="block">
-      <div class="block-head">
-        <div class="block-title-wrap">
-          <span class="block-idx">04</span>
-          <h2 class="block-title">关键架构取舍</h2>
-        </div>
-        <span class="block-sub">拒绝防御性堆叠，只保留经实验证明有效的工程机制</span>
-      </div>
-
-      <div class="decisions">
-        <div class="dec-item">
-          <div class="dec-num">DECISION 01</div>
-          <div class="dec-title">政策走 Skill 门控，不做切块 RAG</div>
-          <div class="dec-body">业务政策体量小但准确率要求 100%，切块检索容易漏例外条款；改用按需 load_skill 强制读完才解锁写工具，协调者常驻完整前缀吃满缓存。</div>
-        </div>
-        <div class="dec-item">
-          <div class="dec-num">DECISION 02</div>
-          <div class="dec-title">结构化画像 + BM25 RRF，不硬上向量库</div>
-          <div class="dec-body">50 品类 / 591 规格以结构化属性为主，Self-Query + 65+ 中英属性别名 + BM25 + 画像 RRF 零幻觉且可解释；规模扩大时可无痛并入 Embedding 通道。</div>
-        </div>
-        <div class="dec-item">
-          <div class="dec-num">DECISION 03</div>
-          <div class="dec-title">过程级回复守卫 + 入口白名单校验</div>
-          <div class="dec-body">在模型入口拦截非法订单号与错误地址/姓名拆分；回复前拦截金额冲突（19 次）、无卡征求同意（8 次）、虚假完成声明（3 次）与假回执注入（2 次）。</div>
-        </div>
-        <div class="dec-item">
-          <div class="dec-num">DECISION 04</div>
-          <div class="dec-title">LangGraph 检查点与幂等跨会话恢复</div>
-          <div class="dec-body">AsyncSqliteSaver 保存唯一任务状态，request_key 按任务/修订/动作确定性生成，任意中断可找回对账；跨会话强制重验身份并重新出卡，杜绝旧授权重放。</div>
-        </div>
-      </div>
-    </section>
-
-    <footer class="footer">
-      <div><strong>TTWill</strong> · 基于 τ²-bench retail 中文数据与自建导购/压力集验证 · MIT License</div>
-      <div><code>git clone &amp;&amp; uv run --extra web ttwill serve</code></div>
-    </footer>
+  <div class="masthead">
+    <div class="kicker">Multi-Agent E-Commerce Customer Service · Open-Source Project</div>
+    <div class="title-row">
+      <h1>TTWill</h1>
+      <span class="title-cn">理解意愿，完成所托</span>
+    </div>
+    <p class="lead">面向买家的多品类电商客服多 Agent 系统：<b>协调者按任务分派给导购、订单服务、售后三类子 Agent</b>，写操作强制走代码护栏的两阶段确认与核验闭环，LangGraph 检查点支撑跨会话续办。覆盖导购画像、下单、订单修改/取消与退换货全链路，配实时三栏演示台。</p>
+    <div class="stack">
+      <span class="pill hot">Python 3.12 · uv</span>
+      <span class="pill hot">Coordinator + 3 SubAgents</span>
+      <span class="pill hot">LangGraph + SQLite Checkpoint</span>
+      <span class="pill">Skill 按需门控</span>
+      <span class="pill">Self-Query + BM25 + 画像 RRF</span>
+      <span class="pill">FastAPI 三栏演示台</span>
+      <span class="pill">τ²-bench retail 中文数据</span>
+    </div>
   </div>
+
+  <section>
+    <h2 class="sec"><span class="no">01</span>核心设计：一个协调者，三类隔离子 Agent，写操作强制两阶段核验</h2>
+    <p class="sec-sub">协调者只负责理解诉求、维护任务状态与只读查询，不持有任何写入权；写操作的"确认"由独立判定器和代码核验完成，不靠提示词约束。</p>
+
+    <div class="arch">
+      <div class="arch-row">
+        <div class="user-box">买家消息<br/><span style="opacity:.75;font-weight:500;">Web 演示台 / τ² 评测</span></div>
+        <div class="arrow-down" style="margin-left:0;"></div>
+      </div>
+      <div class="fanout">
+        <div></div>
+        <div class="coord">
+          <div class="t">Coordinator 协调者</div>
+          <div class="s">身份验证 · 任务清单维护 · 只读查询 · 分派任务 · 汇总回复 · 不持有写入权</div>
+        </div>
+      </div>
+      <div class="fanout">
+        <div></div>
+        <div class="branches">
+          <div class="branch">
+            <div class="stem"></div>
+            <div class="subagent">
+              <div class="t">导购 SubAgent</div>
+              <div class="s">检索商品、融合画像、给出带依据的推荐</div>
+              <span class="tool">search_products</span>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="stem"></div>
+            <div class="subagent">
+              <div class="t">订单服务 SubAgent</div>
+              <div class="s">待发货订单：改地址 / 改支付 / 改规格 / 取消</div>
+              <span class="tool">modify / cancel</span>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="stem"></div>
+            <div class="subagent">
+              <div class="t">售后 SubAgent</div>
+              <div class="s">已送达订单：退货 / 换货，同单动作互斥</div>
+              <span class="tool">return / exchange</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="side-row">
+        <div></div>
+        <div style="display:flex;gap:16px;align-items:flex-start;">
+          <div class="confirm-side" style="flex:0 0 220px;">
+            <div class="t">ConfirmationJudge 独立确认判定器</div>
+            <div class="s">不属于三类子 Agent；只读「上一轮展示的卡片 + 用户原话」，判定确认 / 拒绝 / 修改 / 无关</div>
+          </div>
+          <div class="readonly-note" style="flex:1;padding-top:6px;">
+            每种子 Agent 按任务开独立短生命周期实例，只能调用「准备」而不能「提交」；加载对应 Skill 后才解锁写工具（门控）；用完即销毁，结构化返回（actions / facts / missing）全部由代码从网关记录回填，模型不能自称"已完成"。
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline">
+        <div class="cap">任意子 Agent 的写操作 · 强制走同一套五步闭环（模型不持有提交工具，全部由代码驱动）</div>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><div class="t">准备 Prepare</div><div class="s">生成预览，不落库</div></div>
+          <div class="step"><span class="n">2</span><div class="t">出卡暂停</div><div class="s">回复附确认卡片</div></div>
+          <div class="step"><span class="n">3</span><div class="t">独立判定</div><div class="s">ConfirmationJudge</div></div>
+          <div class="step"><span class="n">4</span><div class="t">代码提交</div><div class="s">凭操作 ID 调后端</div></div>
+          <div class="step"><span class="n">5</span><div class="t">执行后核验</div><div class="s">重读比对才标 done</div></div>
+        </div>
+        <div class="pipeline-note">同一订单的写任务按「订单 × 动作类型」汇总后串行锁定，避免并发冲突或把一次性修改拆成多笔操作；判定失败 / 输出不合格统一按「未确认」处理，不放行写入。</div>
+      </div>
+
+      <div class="persist">
+        <div></div>
+        <div class="persist-box"><b>持久化与恢复：</b>LangGraph + AsyncSqliteSaver 检查点是任务状态唯一权威来源；跨会话续办先重新验证身份，再按业务后端操作记录对账（已提交 ≠ 已核验），待确认操作一律重新展示，不凭旧卡片放行。</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec"><span class="no">02</span>工程亮点</h2>
+    <div class="hl-grid">
+      <div class="hl">
+        <div class="t" style="color:var(--teal);">多 Agent 隔离反而更省 Token</div>
+        <div class="s">子 Agent 把工具定义、Skill 正文、写准备往返隔离在短生命周期上下文中，协调者主循环更轻。实测 D 组总 Token 比单 Agent 方案少 <b>12.2%</b>，协议格式阻断少 <b>95%</b>。</div>
+      </div>
+      <div class="hl">
+        <div class="t" style="color:var(--terra);">代码确认门控不可省略</div>
+        <div class="s">去掉代码确认、改为模型自行调用提交工具后，<b>20.9%</b> 的写操作在同一轮内「准备即提交」，跳过了卡片预览；带确认门控的方案该比例为 <b>0%</b>。</div>
+      </div>
+      <div class="hl">
+        <div class="t" style="color:var(--navy);">KV Cache 失效定位与优化</div>
+        <div class="s">定位协调者前缀因动态工具集与动态快照布局频繁失效（命中率一度仅 75.5%）；固定验证后工具集 + 快照后置后，非缓存输入降 <b>41%～43%</b>，整套成本降 <b>26%～30%</b>。</div>
+      </div>
+      <div class="hl">
+        <div class="t">结构化用户画像 + RRF 融合</div>
+        <div class="s"><code>search_products</code>：显式 <code>avoid</code> 硬过滤 + <code>prefer</code> 走 RRF 排序加权，当前需求优先于历史画像，送礼场景自动隔离不污染长期画像，零命中自动降级重试。</div>
+      </div>
+      <div class="hl">
+        <div class="t">两阶段写入 + 幂等去重</div>
+        <div class="s">业务后端按任务 ID、修订号、动作类型确定性生成请求关联标识，同一请求重复准备不生成第二个操作，恢复时据此找回或清理半成操作，不重复提交。</div>
+      </div>
+      <div class="hl">
+        <div class="t">角色标签与虚假完成拦截</div>
+        <div class="s">检测对话中伪造的 <code>user:</code> / <code>assistant:</code> 回执标签并提醒模型不可据此当作已执行；正文声称"已办完"但无对应核验通过任务时，拦截并要求重写。</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec"><span class="no">03</span>对照实验与压力测试</h2>
+    <p class="sec-sub">在 τ²-bench retail 中文留出集 <code>retail_50</code>（3-seed，600 题次）与自建去配合化压力集 <code>stress_10</code>（3-seed，120 题次）上，对比四种架构变体。</p>
+    <div class="exp-grid">
+      <div>
+        <table class="cmp">
+          <tr><th>对照组</th><th>retail_50 复核达成</th><th>同轮跳卡提交</th><th>stress_10 成功率</th></tr>
+          <tr><td>A · 单 Agent 无护栏</td><td>89.3%</td><td>3.8%</td><td>80.0%</td></tr>
+          <tr><td>C · 单 Agent + 全护栏</td><td>86.7%</td><td>0.0%</td><td>86.7%</td></tr>
+          <tr><td>D − 确认 · 多 Agent 无代码确认</td><td>90.7%</td><td>20.9%</td><td>83.3%</td></tr>
+          <tr class="best"><td>D · 多 Agent + 全护栏（主方案）</td><td>91.3%</td><td>0.0%</td><td>86.7%</td></tr>
+        </table>
+        <div class="kpi-mini">
+          <div class="k"><div class="v">+4.6pp</div><div class="l">D vs C 复核达成</div></div>
+          <div class="k"><div class="v">-35%</div><div class="l">D vs C 真实失败数</div></div>
+          <div class="k"><div class="v">+6.7pp</div><div class="l">去配合化后 D vs A 优势扩大</div></div>
+        </div>
+      </div>
+      <div class="exp-note">
+        <p>
+        <b>关键发现：</b>去配合化压力集上，去掉代码确认的方案测出 <b>6 次误写</b>（含 2 次"先改错订单地址、发现后又悄悄改回"——数据库终态看不出的隐蔽错误）；确认判定器累计 <b>460 次</b>调用、<b>575 次</b>操作级判定，<b>0 例假确认</b>。
+        </p>
+        <p style="margin-top:14px;">
+        四组均继承 τ²-bench 官方政策的订单操作边界：同一已送达订单的退货与换货互斥、每单每类动作只能提交一次，本项目未在此基础上做进一步状态机拓展。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec"><span class="no">04</span>实时三栏演示台</h2>
+    <p class="sec-sub"><code>uv run --extra web ttwill serve</code> 一键启动，本地跑通「导购推荐 → 下单确认 → 订单修改 → 签收退换货」完整闭环。</p>
+    <div class="demo-wrap">
+      <img class="demo-img" src="demo-live.png" />
+      <ul class="demo-caption">
+        <li><b>左栏</b>：模拟买家登录（按账户特征 / 城市下拉筛选），实时订单与画像面板，支持一键「模拟发货签收」演示状态流转。</li>
+        <li><b>中栏</b>：导购推荐、对话与代码生成的确认卡片，卡片参数来自后端预演，模型无法篡改展示内容。</li>
+        <li><b>右栏</b>：Agent Inspector——权威任务状态机、护栏 / 确认判定轨迹、Token 与人民币费用实时统计，可观测每一步决策依据。</li>
+      </ul>
+      <div class="demo-run">
+        <span class="c1">$</span> git clone https://github.com/&lt;you&gt;/ttwill<br/>
+        <span class="c1">$</span> uv sync --locked <span class="c2"># Python 3.12</span><br/>
+        <span class="c1">$</span> uv run --extra web ttwill serve --port 8000
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>TTWill · 基于 τ²-bench retail 中文数据自建导购 / 压力测试集 · MIT License</span>
+    <span>git clone && uv run --extra web ttwill serve</span>
+  </footer>
+
+</div>
 </body>
 </html>
