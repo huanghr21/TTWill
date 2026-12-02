@@ -168,29 +168,35 @@ def normalize_arguments(
             result["payment_method_id"], list(user["payment_methods"]), "payment_method_id"
         )
     if "item_ids" in result:
-        order = backend.query(user_id, "get_order_details", {"order_id": result["order_id"]})
-        items = {item["item_id"]: item for item in order["items"]}
-        result["item_ids"] = [
-            require_identifier(value, list(items), "item_ids") for value in result["item_ids"]
-        ]
-        if "new_item_ids" in result:
-            if len(result["item_ids"]) != len(result["new_item_ids"]):
-                raise BusinessError("新旧商品数量必须一致", code="item_count_mismatch")
-            result["new_item_ids"] = [
-                require_identifier(
-                    value,
-                    list(
-                        backend.query(
-                            user_id,
-                            "get_product_details",
-                            {"product_id": items[old]["product_id"]},
-                        )["variants"]
-                    ),
-                    f"new_item_ids[{index}]（原规格 {old}）",
-                )
-                for index, (old, value) in enumerate(
-                    zip(result["item_ids"], result["new_item_ids"], strict=True)
-                )
+        if "order_id" in result:
+            order = backend.query(user_id, "get_order_details", {"order_id": result["order_id"]})
+            items = {item["item_id"]: item for item in order["items"]}
+            result["item_ids"] = [
+                require_identifier(value, list(items), "item_ids") for value in result["item_ids"]
+            ]
+            if "new_item_ids" in result:
+                if len(result["item_ids"]) != len(result["new_item_ids"]):
+                    raise BusinessError("新旧商品数量必须一致", code="item_count_mismatch")
+                result["new_item_ids"] = [
+                    require_identifier(
+                        value,
+                        list(
+                            backend.query(
+                                user_id,
+                                "get_product_details",
+                                {"product_id": items[old]["product_id"]},
+                            )["variants"]
+                        ),
+                        f"new_item_ids[{index}]（原规格 {old}）",
+                    )
+                    for index, (old, value) in enumerate(
+                        zip(result["item_ids"], result["new_item_ids"], strict=True)
+                    )
+                ]
+        else:
+            catalog_items = backend.all_catalog_item_ids()
+            result["item_ids"] = [
+                require_identifier(value, catalog_items, "item_ids") for value in result["item_ids"]
             ]
     if "item_id" in result:
         product_ids = {

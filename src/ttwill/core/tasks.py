@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from ttwill.gateway import (
     CAPABILITY_TOOLS,
+    PROFILE_TOOLS,
     READ_TOOLS,
     WRITE_TOOLS,
     BusinessError,
@@ -157,13 +158,14 @@ class TaskChange(BaseModel):
         if self.capability is None or self.action is None or self.instruction is None:
             raise ValueError("新增或更新任务须提供完整 capability、action 和 instruction")
         allowed = CAPABILITY_TOOLS.get(self.capability, frozenset())
-        if self.action not in (READ_TOOLS | WRITE_TOOLS) & allowed:
+        if self.action not in (READ_TOOLS | PROFILE_TOOLS | WRITE_TOOLS) & allowed:
             raise ValueError("任务动作不在该业务能力的工具白名单内")
-        if self.action in WRITE_TOOLS and self.action != "modify_user_address":
+        non_order_writes = {"modify_user_address", "create_order"}
+        if self.action in WRITE_TOOLS and self.action not in non_order_writes:
             if self.order_id is None:
                 raise ValueError("订单写任务须提供 order_id")
-        if self.action == "modify_user_address" and self.order_id is not None:
-            raise ValueError("修改用户地址不接受订单目标")
+        if self.action in non_order_writes and self.order_id is not None:
+            raise ValueError(f"{self.action} 不接受已有订单目标")
         return self
 
 

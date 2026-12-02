@@ -63,10 +63,10 @@ def entities() -> tuple[dict, dict, dict]:
     return user, order, products
 
 
-def test_seven_write_actions() -> None:
-    """业务入口仅包含当前阶段的七个写动作。"""
-    assert len(WRITE_ACTIONS) == 7
-    assert "modify_user_address" in WRITE_ACTIONS
+def test_eight_write_actions() -> None:
+    """业务入口包含订单、售后与导购下单共八个写动作。"""
+    assert len(WRITE_ACTIONS) == 8
+    assert {"modify_user_address", "create_order"} <= WRITE_ACTIONS
 
 
 @pytest.mark.parametrize("action", ["modify_user_address", "modify_pending_order_address"])

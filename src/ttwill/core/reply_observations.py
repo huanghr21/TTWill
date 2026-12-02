@@ -6,12 +6,13 @@ from copy import deepcopy
 
 from ttwill.core.tasks import Task
 
-COMPLETION_CLAIMS = ("已取消", "已退款", "已退货", "已换货", "已修改", "已提交")
+COMPLETION_CLAIMS = ("已取消", "已退款", "已退货", "已换货", "已修改", "已提交", "已下单")
 ORDER_PATTERN = re.compile(r"(?<![A-Za-z0-9])#?[Ww]\d+(?![A-Za-z0-9])")
 ACTION_HINTS = {
     "cancel_pending_order": ("取消",),
     "return_delivered_order_items": ("退货",),
     "exchange_delivered_order_items": ("换货",),
+    "create_order": ("下单", "创建订单", "新订单"),
 }
 MODIFICATION_HINTS = {
     "modify_pending_order_address": ("地址",),

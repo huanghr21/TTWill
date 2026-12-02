@@ -63,6 +63,104 @@ class CatalogArguments(Arguments):
     """列出商品名称与商品 ID 的对应关系。"""
 
 
+class SearchProductsArguments(Arguments):
+    """按结构化过滤条件、关键词和可选的用户画像检索商品规格。"""
+
+    query: str = Field(
+        default="",
+        description="关键词检索词（品类、商品名称、特点或规格词），可为空以仅按过滤条件筛选",
+    )
+    category: str | None = Field(
+        default=None,
+        description="可选品类或商品名称过滤（如“无线耳机”“T恤”“咖啡机”）",
+    )
+    min_price: float | int | None = Field(
+        default=None, ge=0, description="最低价格（人民币），不限则省略"
+    )
+    max_price: float | int | None = Field(
+        default=None, ge=0, description="最高预算（人民币），不限则省略"
+    )
+    required_options: dict[str, str] | None = Field(
+        default=None,
+        description=(
+            '必须满足的规格条件，键支持中文或英文属性名，例：{"颜色": "黑色", "防水": "IPX7"}'
+        ),
+    )
+    excluded_options: dict[str, str] | None = Field(
+        default=None,
+        description='本次明确排除的规格条件，例：{"颜色": "蓝色"}',
+    )
+    in_stock_only: bool = Field(default=True, description="是否只返回有货规格，默认 True")
+    use_profile: bool = Field(
+        default=True,
+        description=(
+            "是否结合用户长期画像做召回、过滤与排序（本人自购场景默认必须保持 True，"
+            "仅在用户明确表示为他人送礼/代买或要求忽略个人偏好时才传 False）"
+        ),
+    )
+    limit: int = Field(default=8, ge=1, le=20, description="最多返回的候选规格数（1～20）")
+
+
+class GetUserProfileArguments(Arguments):
+    """读取当前已验证用户的结构化偏好画像。"""
+
+    category: str | None = Field(
+        default=None,
+        description="可选品类过滤（返回该品类及跨品类 * 偏好）；省略则返回全部长期偏好",
+    )
+    include_session: bool = Field(
+        default=False,
+        description="是否包含仅限本次会话的临时条件，默认 False",
+    )
+
+
+class UpsertPreferenceArguments(Arguments):
+    """增量记录、修正或删除当前已验证用户的一条结构化偏好。"""
+
+    category: str = Field(
+        min_length=1,
+        description='适用品类名称（如“耳机”“T恤”）；跨品类偏好写 "*"',
+    )
+    attribute: str = Field(
+        min_length=1,
+        description="属性名称，支持中文或英文（如“佩戴方式”“color”“material”“price”）",
+    )
+    value: str = Field(
+        min_length=1,
+        description=(
+            '偏好取值（如“入耳式”“蓝色”“棉”“<=1500”）；remove=True 时可用 "*" 删除该属性下全部取值'
+        ),
+    )
+    polarity: Literal["prefer", "avoid"] = Field(
+        default="prefer",
+        description="偏好方向：prefer（偏好）或 avoid（明确排斥/避免）",
+    )
+    source: Literal["explicit", "purchase", "favorite", "browse", "return"] = Field(
+        default="explicit",
+        description="偏好来源：用户明确表达用 explicit，历史行为推断用对应类型",
+    )
+    evidence: str = Field(
+        min_length=1,
+        description="来源依据，如用户原话摘要或相关订单号，用于解释推荐与审计",
+    )
+    scope: Literal["long_term", "session"] = Field(
+        default="long_term",
+        description=(
+            "适用范围：长期稳定偏好用 long_term；送礼或本次临时条件用 session，不要写入 long_term"
+        ),
+    )
+    confidence: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="可信度（0～1），省略时按来源自动赋予默认置信度",
+    )
+    remove: bool = Field(
+        default=False,
+        description="为 True 时删除匹配的已有偏好记录（如用户表示不再介意某项限制）",
+    )
+
+
 class CancelArguments(OrderArguments):
     """准备取消待发货订单，返回待确认详情。"""
 
@@ -120,6 +218,16 @@ class ModifyItemsArguments(ExchangeArguments):
     """准备一次性修改待发货订单的商品规格，返回待确认详情。"""
 
 
+class CreateOrderArguments(AddressArguments):
+    """准备创建一笔新的待发货订单，返回待确认详情。"""
+
+    item_ids: list[str] = Field(
+        min_length=1,
+        description="要购买的商品规格 item_id 列表；购买多件同一规格时重复列出",
+    )
+    payment_method_id: str = Field(description="当前用户已有的支付方式 ID")
+
+
 ARGUMENT_MODELS: dict[str, type[Arguments]] = {
     "find_user_id_by_email": EmailArguments,
     "find_user_id_by_name_zip": NameZipArguments,
@@ -128,6 +236,9 @@ ARGUMENT_MODELS: dict[str, type[Arguments]] = {
     "get_item_details": ItemArguments,
     "get_user_details": UserArguments,
     "list_all_product_types": CatalogArguments,
+    "search_products": SearchProductsArguments,
+    "get_user_profile": GetUserProfileArguments,
+    "upsert_preference": UpsertPreferenceArguments,
     "cancel_pending_order": CancelArguments,
     "modify_pending_order_address": OrderAddressArguments,
     "modify_pending_order_items": ModifyItemsArguments,
@@ -135,6 +246,7 @@ ARGUMENT_MODELS: dict[str, type[Arguments]] = {
     "modify_user_address": UserAddressArguments,
     "exchange_delivered_order_items": ExchangeArguments,
     "return_delivered_order_items": ReturnArguments,
+    "create_order": CreateOrderArguments,
 }
 
 

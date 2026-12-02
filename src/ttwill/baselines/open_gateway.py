@@ -10,6 +10,7 @@ from ttwill.backend import BusinessError
 from ttwill.core.coordinator import HANDOFF_SUFFIX, TransferToHumanAgents
 from ttwill.gateway import (
     IDENTITY_TOOLS,
+    PROFILE_TOOLS,
     READ_TOOLS,
     WRITE_TOOLS,
     CallContext,
@@ -149,7 +150,7 @@ class OpenToolGateway:
             summary = self.gateway.operation_content(context, result)
             return {**result, "summary": summary}
 
-        if name in IDENTITY_TOOLS | READ_TOOLS | {"load_skill"}:
+        if name in IDENTITY_TOOLS | READ_TOOLS | PROFILE_TOOLS | {"load_skill"}:
             context = CallContext(session, "single_agent", instance_id)
             return self.gateway.call(context, name, arguments)
 

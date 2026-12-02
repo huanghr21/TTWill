@@ -12,6 +12,7 @@ WRITE_ACTIONS = frozenset(
         "modify_user_address",
         "return_delivered_order_items",
         "exchange_delivered_order_items",
+        "create_order",
     }
 )
 ADDRESS_FIELDS = ("address1", "address2", "city", "state", "country", "zip")
@@ -41,6 +42,8 @@ def apply_action(
     user: dict,
     order: dict | None,
     products: dict[str, dict],
+    *,
+    new_order_id: str | None = None,
 ) -> dict:
     """校验业务规则并在传入的实体副本上应用一个写动作。
 
@@ -50,13 +53,13 @@ def apply_action(
     Args:
         action: WRITE_ACTIONS 中的写操作名称。
         args: 已完成结构校验的操作参数。
-        user: 当前用户的实体副本；默认地址和礼品卡余额可能被原地修改。
-        order: 目标订单的实体副本；修改用户默认地址时可为 None。
-        products: 订单涉及的商品数据，以商品 ID 为键，包含可替换的规格信息。
+        user: 当前用户的实体副本；默认地址、订单列表和礼品卡余额可能被原地修改。
+        order: 目标订单的实体副本；修改用户默认地址或创建新订单时可为 None。
+        products: 动作涉及的商品数据，以商品 ID 为键，包含规格与库存信息。
+        new_order_id: 创建新订单时由后端确定性分配的订单号。
 
     Returns:
-        修改后的订单字典；修改用户默认地址时返回用户字典。返回值与传入的
-        对应实体为同一对象。
+        修改或新建后的订单字典；修改用户默认地址时返回用户字典。
 
     Raises:
         BusinessError: 写操作未知、所需订单不存在，或订单状态、商品、支付等
@@ -67,6 +70,8 @@ def apply_action(
     if action == "modify_user_address":
         user["address"] = {field: args[field] for field in ADDRESS_FIELDS}
         return user
+    if action == "create_order":
+        return _create_order(args, user, products, new_order_id=new_order_id)
     if order is None:
         raise BusinessError("订单不存在", "not_found")
 
@@ -85,6 +90,77 @@ def apply_action(
     else:
         _replace_items(action, args, user, order, products)
     return order
+
+
+def _create_order(
+    args: dict,
+    user: dict,
+    products: dict[str, dict],
+    *,
+    new_order_id: str | None = None,
+) -> dict:
+    """校验商品库存与支付余额，构造新的待发货订单并扣减礼品卡余额。
+
+    Args:
+        args: 含 item_ids、payment_method_id 与完整收货地址的下单参数。
+        user: 当前用户实体副本；成功后会追加新订单号并在礼品卡支付时扣减余额。
+        products: 目录商品字典，用于定位所选 item_id 并校验有货状态。
+        new_order_id: 后端为本次请求分配的确定性订单号。
+
+    Returns:
+        符合平台统一订单结构的新待发货订单字典。
+
+    Raises:
+        BusinessError: 未分配订单号、商品规格不存在或缺货、支付方式不属于用户，
+            或礼品卡余额不足。
+    """
+    if not new_order_id:
+        raise BusinessError("创建订单缺少订单号", "missing_order_id")
+    variant_index: dict[str, tuple[dict, dict]] = {
+        item_id: (product, variant)
+        for product in products.values()
+        for item_id, variant in (product.get("variants") or {}).items()
+    }
+    order_items: list[dict] = []
+    total_cents = 0
+    for item_id in args["item_ids"]:
+        found = variant_index.get(item_id)
+        if found is None or not found[1].get("available"):
+            raise BusinessError(f"商品规格 {item_id} 不存在或已缺货", "variant_unavailable")
+        product, variant = found
+        price = float(variant["price"])
+        total_cents += round(price * 100)
+        order_items.append(
+            {
+                "name": product["name"],
+                "product_id": product["product_id"],
+                "item_id": variant["item_id"],
+                "price": price,
+                "options": deepcopy(variant["options"]),
+            }
+        )
+    total = round(total_cents / 100.0, 2)
+    payment_id = args["payment_method_id"]
+    payment = _payment_method(user, payment_id)
+    _check_balance(payment, total)
+    _change_balance(payment, -total)
+    if new_order_id not in user.get("orders", []):
+        user.setdefault("orders", []).append(new_order_id)
+    return {
+        "order_id": new_order_id,
+        "user_id": user["user_id"],
+        "address": {field: args[field] for field in ADDRESS_FIELDS},
+        "items": order_items,
+        "fulfillments": [],
+        "status": "pending",
+        "payment_history": [
+            {
+                "transaction_type": "payment",
+                "amount": total,
+                "payment_method_id": payment_id,
+            }
+        ],
+    }
 
 
 def _payment_method(user: dict, payment_method_id: str) -> dict:

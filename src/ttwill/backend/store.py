@@ -22,6 +22,7 @@ from sqlalchemy import (
     String,
     Table,
     create_engine,
+    delete,
     event,
     insert,
     select,
@@ -31,6 +32,15 @@ from sqlalchemy.engine import Connection
 
 from ttwill.backend.arguments import validate_arguments
 from ttwill.backend.rules import WRITE_ACTIONS, BusinessError, apply_action
+from ttwill.backend.search import canonical_attribute, search_catalog
+
+_DEFAULT_CONFIDENCE = {
+    "explicit": 0.9,
+    "purchase": 0.65,
+    "return": 0.6,
+    "favorite": 0.45,
+    "browse": 0.3,
+}
 
 metadata = MetaData()
 users = Table("users", metadata, Column("id", String, primary_key=True), Column("data", JSON))
@@ -72,6 +82,22 @@ events = Table(
     Column("at", Float),
     Column("status", String),
     Column("reason", String),
+)
+user_preferences = Table(
+    "user_preferences",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("user_id", ForeignKey("users.id"), nullable=False, index=True),
+    Column("category", String, nullable=False),
+    Column("attribute", String, nullable=False),
+    Column("value", String, nullable=False),
+    Column("polarity", String, nullable=False),
+    Column("source", String, nullable=False),
+    Column("evidence", String, nullable=False),
+    Column("confidence", Float, nullable=False),
+    Column("scope", String, nullable=False),
+    Column("updated_at", Float, nullable=False),
+    Column("history", JSON, nullable=False),
 )
 
 
@@ -274,17 +300,278 @@ class RetailBackend:
             raise BusinessError("用户不存在或匹配不唯一", code="identity_not_unique")
         return found[0]
 
+    def _read_preferences(
+        self,
+        connection: Connection,
+        user_id: str,
+        *,
+        category: str | None = None,
+        include_session: bool = False,
+    ) -> list[dict]:
+        """按优先级读取指定用户的结构化偏好记录。"""
+        rows = (
+            connection.execute(
+                select(user_preferences).where(user_preferences.c.user_id == user_id)
+            )
+            .mappings()
+            .all()
+        )
+        items = []
+        cat_filter = category.strip().casefold() if category else None
+        for row in rows:
+            if not include_session and row["scope"] != "long_term":
+                continue
+            pref_cat = row["category"].strip().casefold()
+            if (
+                cat_filter
+                and pref_cat != "*"
+                and cat_filter not in pref_cat
+                and pref_cat not in cat_filter
+            ):
+                continue
+            items.append(
+                {
+                    "preference_id": row["id"],
+                    "user_id": row["user_id"],
+                    "category": row["category"],
+                    "attribute": row["attribute"],
+                    "value": row["value"],
+                    "polarity": row["polarity"],
+                    "source": row["source"],
+                    "evidence": row["evidence"],
+                    "confidence": row["confidence"],
+                    "scope": row["scope"],
+                    "updated_at": row["updated_at"],
+                }
+            )
+        items.sort(
+            key=lambda x: (
+                x["scope"] != "long_term",
+                x["source"] != "explicit",
+                -x["confidence"],
+                -x["updated_at"],
+                x["preference_id"],
+            )
+        )
+        return items
+
+    @staticmethod
+    def _preference_key(user_id: str, category: str, attribute: str, value: str) -> str:
+        """生成同一用户、品类、标准属性与取值的确定性偏好键。"""
+        payload = json.dumps(
+            [
+                user_id,
+                category.strip().casefold(),
+                canonical_attribute(attribute),
+                value.strip().casefold(),
+            ],
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        return "pref_" + hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+    def upsert_preference(self, user_id: str, args: dict) -> dict:
+        """增量写入、修正或删除当前用户的结构化偏好，保留变更历史。
+
+        Args:
+            user_id: 已验证用户的 ID。
+            args: 符合 UpsertPreferenceArguments 的偏好字段字典。
+
+        Returns:
+            含 status（created / updated / kept_explicit / removed）与偏好详情的字典。
+
+        Raises:
+            ValueError: 参数结构不合法。
+            BusinessError: 用户不存在。
+        """
+        validated = validate_arguments("upsert_preference", args)
+        category = validated["category"].strip()
+        attribute = canonical_attribute(validated["attribute"])
+        value = validated["value"].strip()
+        now = self.clock()
+        with self._transaction() as connection:
+            self._entity(connection, users, user_id)
+            if validated["remove"]:
+                stmt = select(user_preferences).where(
+                    user_preferences.c.user_id == user_id,
+                    user_preferences.c.attribute == attribute,
+                )
+                matched_ids = []
+                for row in connection.execute(stmt).mappings():
+                    cat_ok = (
+                        category == "*" or row["category"].strip().casefold() == category.casefold()
+                    )
+                    val_ok = value == "*" or row["value"].strip().casefold() == value.casefold()
+                    if cat_ok and val_ok:
+                        matched_ids.append(row["id"])
+                if matched_ids:
+                    connection.execute(
+                        delete(user_preferences).where(user_preferences.c.id.in_(matched_ids))
+                    )
+                return {
+                    "status": "removed",
+                    "removed_count": len(matched_ids),
+                    "category": category,
+                    "attribute": attribute,
+                    "value": value,
+                }
+            pref_id = self._preference_key(user_id, category, attribute, value)
+            existing = (
+                connection.execute(select(user_preferences).where(user_preferences.c.id == pref_id))
+                .mappings()
+                .first()
+            )
+            confidence = (
+                float(validated["confidence"])
+                if validated["confidence"] is not None
+                else _DEFAULT_CONFIDENCE[validated["source"]]
+            )
+            if existing is not None:
+                if existing["source"] == "explicit" and validated["source"] != "explicit":
+                    return {
+                        "status": "kept_explicit",
+                        "preference": {
+                            "preference_id": existing["id"],
+                            "category": existing["category"],
+                            "attribute": existing["attribute"],
+                            "value": existing["value"],
+                            "polarity": existing["polarity"],
+                            "source": existing["source"],
+                            "evidence": existing["evidence"],
+                            "confidence": existing["confidence"],
+                            "scope": existing["scope"],
+                            "updated_at": existing["updated_at"],
+                        },
+                    }
+                history = list(existing["history"] or [])
+                history.append(
+                    {
+                        "polarity": existing["polarity"],
+                        "source": existing["source"],
+                        "evidence": existing["evidence"],
+                        "confidence": existing["confidence"],
+                        "scope": existing["scope"],
+                        "updated_at": existing["updated_at"],
+                    }
+                )
+                connection.execute(
+                    update(user_preferences)
+                    .where(user_preferences.c.id == pref_id)
+                    .values(
+                        category=category,
+                        polarity=validated["polarity"],
+                        source=validated["source"],
+                        evidence=validated["evidence"].strip(),
+                        confidence=confidence,
+                        scope=validated["scope"],
+                        updated_at=now,
+                        history=history,
+                    )
+                )
+                status = "updated"
+            else:
+                connection.execute(
+                    insert(user_preferences).values(
+                        id=pref_id,
+                        user_id=user_id,
+                        category=category,
+                        attribute=attribute,
+                        value=value,
+                        polarity=validated["polarity"],
+                        source=validated["source"],
+                        evidence=validated["evidence"].strip(),
+                        confidence=confidence,
+                        scope=validated["scope"],
+                        updated_at=now,
+                        history=[],
+                    )
+                )
+                status = "created"
+            return {
+                "status": status,
+                "preference": {
+                    "preference_id": pref_id,
+                    "user_id": user_id,
+                    "category": category,
+                    "attribute": attribute,
+                    "value": value,
+                    "polarity": validated["polarity"],
+                    "source": validated["source"],
+                    "evidence": validated["evidence"].strip(),
+                    "confidence": confidence,
+                    "scope": validated["scope"],
+                    "updated_at": now,
+                },
+            }
+
+    def reset_user_preferences(self, user_id: str) -> int:
+        """清空指定用户的全部偏好记录，供演示界面与画像消融使用。
+
+        Args:
+            user_id: 目标用户 ID。
+
+        Returns:
+            实际删除的偏好记录条数。
+        """
+        with self._transaction() as connection:
+            self._entity(connection, users, user_id)
+            result = connection.execute(
+                delete(user_preferences).where(user_preferences.c.user_id == user_id)
+            )
+            return int(result.rowcount or 0)
+
+    def all_catalog_item_ids(self) -> list[str]:
+        """返回商品库中全部规格 item_id 列表，供下单入口白名单校验。"""
+        with self.engine.connect() as connection:
+            return sorted(
+                item_id
+                for product in connection.execute(select(products.c.data)).scalars()
+                for item_id in (product.get("variants") or {})
+            )
+
+    def deliver_order(self, order_id: str) -> dict:
+        """演示台专用：将待发货订单推进为已送达，以便串通下单到售后闭环。
+
+        此方法不注册为 Agent 工具，仅用于前端演示或测试辅助。
+
+        Args:
+            order_id: 待发货订单 ID。
+
+        Returns:
+            更新为 delivered 状态后的订单字典。
+
+        Raises:
+            BusinessError: 订单不存在或当前状态不可模拟签收。
+        """
+        with self._transaction() as connection:
+            order = deepcopy(self._entity(connection, orders, order_id))
+            if order["status"] not in {"pending", "pending (item modified)", "processed"}:
+                raise BusinessError(
+                    f"当前订单状态（{order['status']}）不可模拟发货签收",
+                    code="invalid_status",
+                )
+            order["status"] = "delivered"
+            if not order.get("fulfillments"):
+                order["fulfillments"] = [
+                    {
+                        "tracking_id": [f"DEMO-{order_id.lstrip('#')}"],
+                        "item_ids": [item["item_id"] for item in order.get("items", [])],
+                    }
+                ]
+            connection.execute(update(orders).where(orders.c.id == order_id).values(data=order))
+            return order
+
     def query(self, user_id: str, action: str, args: dict) -> dict:
-        """查询已验证用户可访问的业务实体或商品目录。
+        """查询已验证用户可访问的业务实体、商品目录、商品检索或用户画像。
 
         Args:
             user_id: 调用方已验证的用户 ID，用于校验业务数据归属。
-            action: 读取用户、订单、商品、规格或商品目录的工具名称。
+            action: 读取用户、订单、商品、规格、商品目录、商品检索或画像的工具名称。
             args: 与 action 对应的工具参数，字段和类型由参数模型校验。
 
         Returns:
-            用户、订单、商品或规格的实体字典；查询目录时返回商品名称到商品 ID
-            的映射。
+            用户、订单、商品、规格、检索结果或用户画像字典；查询目录时返回
+            商品名称到商品 ID 的映射。
 
         Raises:
             ValueError: 工具名称未知或参数结构无效。
@@ -313,6 +600,44 @@ class RetailBackend:
                     product["name"]: product["product_id"]
                     for product in connection.execute(select(products.c.data)).scalars()
                 }
+            if action == "get_user_profile":
+                prefs = self._read_preferences(
+                    connection,
+                    user_id,
+                    category=args["category"],
+                    include_session=args["include_session"],
+                )
+                summary = (
+                    "；".join(
+                        f"{p['category']}:{p['attribute']}="
+                        f"{'偏好' if p['polarity'] == 'prefer' else '避免'}"
+                        f"{p['value']}({p['source']})"
+                        for p in prefs
+                    )
+                    if prefs
+                    else "暂无记录的长期偏好"
+                )
+                return {"user_id": user_id, "preferences": prefs, "summary": summary}
+            if action == "search_products":
+                catalog_list = list(connection.execute(select(products.c.data)).scalars())
+                prefs = (
+                    self._read_preferences(connection, user_id, include_session=False)
+                    if args["use_profile"]
+                    else []
+                )
+                return search_catalog(
+                    catalog_list,
+                    prefs,
+                    query=args["query"],
+                    category=args["category"],
+                    min_price=args["min_price"],
+                    max_price=args["max_price"],
+                    required_options=args["required_options"],
+                    excluded_options=args["excluded_options"],
+                    in_stock_only=args["in_stock_only"],
+                    use_profile=args["use_profile"],
+                    limit=args["limit"],
+                )
         raise BusinessError("不支持该查询动作", code="unknown_action")
 
     def _check_owner(self, caller: str, owner: str) -> None:
@@ -320,19 +645,20 @@ class RetailBackend:
         if caller != owner:
             raise BusinessError("业务数据归属不匹配", code="forbidden")
 
-    def _working_data(self, connection: Connection, user_id: str, args: dict) -> tuple:
+    def _working_data(self, connection: Connection, user_id: str, action: str, args: dict) -> tuple:
         """取得本次动作涉及的实体副本，供规则预演或提交。
 
         Args:
             connection: 本次操作所在事务的数据库连接。
             user_id: 调用方已验证的用户 ID。
-            args: 已通过结构校验的操作参数，用于定位用户和订单。
+            action: 当前写操作名称。
+            args: 已通过结构校验的操作参数，用于定位用户、订单或下单商品。
 
         Returns:
             按顺序包含以下对象的三元组：
                 user: 用户实体的深拷贝。
                 order: 订单实体的深拷贝；参数不含 order_id 时为 None。
-                catalog: 以商品 ID 为键的相关商品字典；没有订单时为空。
+                catalog: 以商品 ID 为键的相关商品字典；下单时加载相关商品。
 
         Raises:
             BusinessError: 相关实体不存在，或参数中的用户、订单不属于调用方。
@@ -344,11 +670,31 @@ class RetailBackend:
         if "order_id" in args:
             order = self._entity(connection, orders, args["order_id"])
             self._check_owner(user_id, order["user_id"])
-        product_ids = {item["product_id"] for item in order["items"]} if order else set()
-        catalog = {
-            product_id: self._entity(connection, products, product_id) for product_id in product_ids
-        }
+        if action == "create_order":
+            wanted = set(args["item_ids"])
+            catalog = {}
+            for product in connection.execute(select(products.c.data)).scalars():
+                if wanted & set(product.get("variants") or ()):
+                    catalog[product["product_id"]] = deepcopy(product)
+        else:
+            product_ids = {item["product_id"] for item in order["items"]} if order else set()
+            catalog = {
+                product_id: self._entity(connection, products, product_id)
+                for product_id in product_ids
+            }
         return deepcopy(user), deepcopy(order), catalog
+
+    @staticmethod
+    def _allocate_order_id(connection: Connection, key: str) -> str:
+        """由请求键确定性分配尚未使用的新订单号（#W + 7 位数字）。"""
+        existing = set(connection.execute(select(orders.c.id)).scalars().all())
+        base = 1_000_000 + (int(key[:12], 16) % 9_000_000)
+        for offset in range(1000):
+            num = 1_000_000 + ((base - 1_000_000 + offset) % 9_000_000)
+            candidate = f"#W{num:07d}"
+            if candidate not in existing:
+                return candidate
+        raise BusinessError("无法分配可用订单号", code="order_id_exhausted")
 
     def _transition(
         self,
@@ -431,15 +777,23 @@ class RetailBackend:
                 if existing["action"] != action or existing["args"] != args:
                     raise BusinessError("请求标识已用于其他参数", code="request_conflict")
                 return dict(existing)
-            user, order, catalog = self._working_data(connection, user_id, args)
-            target = f"order:{order['order_id']}" if order else f"user:{user_id}"
+            user, order, catalog = self._working_data(connection, user_id, action, args)
+            if action == "create_order":
+                target = f"new_order:{user_id}"
+            else:
+                target = f"order:{order['order_id']}" if order else f"user:{user_id}"
             if connection.execute(
                 select(operations.c.operation_id).where(
                     operations.c.target == target, operations.c.status == "prepared"
                 )
             ).first():
                 raise BusinessError("该业务对象还有待确认操作", code="target_busy")
-            preview = apply_action(action, args, user, order, catalog)
+            new_order_id = (
+                self._allocate_order_id(connection, request_key)
+                if action == "create_order"
+                else None
+            )
+            preview = apply_action(action, args, user, order, catalog, new_order_id=new_order_id)
             now = self.clock()
             record = dict(
                 operation_id=uuid4().hex,
@@ -547,10 +901,24 @@ class RetailBackend:
             else:
                 try:
                     user, order, catalog = self._working_data(
-                        connection, user_id, operation["args"]
+                        connection, user_id, operation["action"], operation["args"]
                     )
+                    new_order_id = None
+                    if operation["action"] == "create_order":
+                        new_order_id = operation["preview"]["order_id"]
+                        if connection.execute(
+                            select(orders.c.id).where(orders.c.id == new_order_id)
+                        ).first():
+                            raise BusinessError(
+                                "业务数据已变化，需要重新准备", code="stale_operation"
+                            )
                     result = apply_action(
-                        operation["action"], operation["args"], user, order, catalog
+                        operation["action"],
+                        operation["args"],
+                        user,
+                        order,
+                        catalog,
+                        new_order_id=new_order_id,
                     )
                     if result != operation["preview"]:
                         raise BusinessError("业务数据已变化，需要重新准备", code="stale_operation")
@@ -559,7 +927,13 @@ class RetailBackend:
                     self._transition(connection, operation_id, "failed", reason=str(exc))
                 else:
                     connection.execute(update(users).where(users.c.id == user_id).values(data=user))
-                    if order is not None:
+                    if operation["action"] == "create_order":
+                        connection.execute(
+                            insert(orders).values(
+                                id=result["order_id"], user_id=user_id, data=result
+                            )
+                        )
+                    elif order is not None:
                         connection.execute(
                             update(orders)
                             .where(orders.c.id == order["order_id"])

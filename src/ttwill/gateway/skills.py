@@ -112,7 +112,7 @@ class SkillCatalog:
             raise ValueError(f"Skill 名称、描述和能力须为非空文本：{path}")
         if metadata["name"] != path.parent.name:
             raise ValueError(f"Skill 名称须与目录名一致：{path}")
-        if metadata["capability"] not in {"order_service", "after_sales"}:
+        if metadata["capability"] not in {"order_service", "after_sales", "shopping_guide"}:
             raise ValueError(f"未知 Skill 能力：{metadata['capability']}")
         for key in ("tools", "policy_sections"):
             values = metadata[key]
@@ -149,7 +149,13 @@ class SkillCatalog:
         Raises:
             ValueError: 能力名称未知。
         """
-        if capability not in {"order_service", "after_sales", "coordinator", "single_agent"}:
+        if capability not in {
+            "order_service",
+            "after_sales",
+            "shopping_guide",
+            "coordinator",
+            "single_agent",
+        }:
             raise ValueError(f"未知能力：{capability}")
         if capability == "single_agent":
             return tuple(self._skills)

@@ -26,13 +26,16 @@ ORDER_WRITES = frozenset(
     }
 )
 AFTER_SALES_WRITES = frozenset({"exchange_delivered_order_items", "return_delivered_order_items"})
-WRITE_TOOLS = ORDER_WRITES | AFTER_SALES_WRITES
-READ_TOOLS = frozenset(ARGUMENT_MODELS) - WRITE_TOOLS - IDENTITY_TOOLS
+SHOPPING_WRITES = frozenset({"create_order"})
+PROFILE_TOOLS = frozenset({"upsert_preference"})
+WRITE_TOOLS = ORDER_WRITES | AFTER_SALES_WRITES | SHOPPING_WRITES
+READ_TOOLS = frozenset(ARGUMENT_MODELS) - WRITE_TOOLS - IDENTITY_TOOLS - PROFILE_TOOLS
 CAPABILITY_TOOLS = {
-    "coordinator": IDENTITY_TOOLS | READ_TOOLS,
+    "coordinator": IDENTITY_TOOLS | READ_TOOLS | PROFILE_TOOLS,
     "order_service": READ_TOOLS | ORDER_WRITES | {"load_skill"},
     "after_sales": READ_TOOLS | AFTER_SALES_WRITES | {"load_skill"},
-    "single_agent": IDENTITY_TOOLS | READ_TOOLS | WRITE_TOOLS | {"load_skill"},
+    "shopping_guide": READ_TOOLS | PROFILE_TOOLS | SHOPPING_WRITES | {"load_skill"},
+    "single_agent": IDENTITY_TOOLS | READ_TOOLS | PROFILE_TOOLS | WRITE_TOOLS | {"load_skill"},
 }
 
 
@@ -345,6 +348,9 @@ class ToolGateway:
                     )
                     span.attrs["args"] = deepcopy(arguments)
                     result = self.backend.prepare(context.session.user_id, name, arguments, key)
+                elif name in PROFILE_TOOLS:
+                    span.attrs["args"] = deepcopy(arguments)
+                    result = self.backend.upsert_preference(context.session.user_id, arguments)
                 else:
                     arguments = normalize_arguments(
                         self.backend, context.session.user_id, arguments

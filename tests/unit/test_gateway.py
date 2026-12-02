@@ -105,7 +105,7 @@ def test_schemas_follow_identity_and_capability(
     assert "find_user_id_by_email" not in names
     assert "commit" not in names and "reject" not in names
     assert "get_operation" not in names
-    assert len(ARGUMENT_MODELS) == 14
+    assert len(ARGUMENT_MODELS) == 18
     for tool in gateway.schemas(context):
         assert tool["type"] == "function"
         assert tool["function"]["description"]

@@ -30,6 +30,18 @@ def build_registry(skills: SkillCatalog) -> CapabilityRegistry:
             "同一订单中同类诉求的商品先汇总，再一次准备退货或换货。"
             "缺少商品清单、退款去向或替换规格时明确报告所缺信息。",
         ),
+        (
+            "shopping_guide",
+            "检索与比较商品、结合或更新结构化用户偏好画像，"
+            "并在规格、地址与支付方式明确后准备创建新订单。",
+            "你负责商品导购与下单准备。使用 search_products "
+            "按结构化过滤条件、关键词和画像检索真实商品，"
+            "绝不编造价格、规格或库存；当前明确需求永远优先于历史画像，"
+            "送礼或临时条件不写入长期画像。"
+            "下单前加载 create_order Skill，核对有货规格、完整收货地址"
+            "与支付方式（含礼品卡余额），缺少信息时通过 finish(missing=...) "
+            "明确说明，信息齐全后调用 create_order 准备确认卡片。",
+        ),
     ):
         registry.register(
             Capability(

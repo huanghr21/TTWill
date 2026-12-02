@@ -20,6 +20,7 @@ from ttwill.core.coordinator import (
 )
 from ttwill.gateway import (
     IDENTITY_TOOLS,
+    PROFILE_TOOLS,
     READ_TOOLS,
     TOOL_MODELS,
     WRITE_TOOLS,
@@ -242,7 +243,7 @@ class SingleAgentTaskCoordinator(Coordinator):
                 self._release_turn_skills(state, work)
                 return
 
-        batchable_tools = READ_TOOLS | IDENTITY_TOOLS | {"load_skill"}
+        batchable_tools = READ_TOOLS | IDENTITY_TOOLS | PROFILE_TOOLS | {"load_skill"}
         readonly_batch = calls and all(
             call["function"]["name"] in batchable_tools for call in calls
         )

@@ -156,7 +156,7 @@ def test_policy_confirmation_clause_by_group() -> None:
     assert clause in keep.full_policy
     assert clause not in drop.common_policy
     assert clause not in drop.full_policy
-    assert len(keep.catalog("single_agent")) == 7
+    assert len(keep.catalog("single_agent")) == 8
 
 
 def test_validate_group_accepts_defined_and_rejects_unknown() -> None:

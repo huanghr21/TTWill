@@ -9,6 +9,7 @@ _READ_ENTITIES = {
     "get_product_details": ("product", "product_id"),
     "get_item_details": ("item", "item_id"),
     "list_all_product_types": ("catalog", None),
+    "get_user_profile": ("profile", "user_id"),
 }
 _WRITE_ACTIONS = {
     "cancel_pending_order",
@@ -18,6 +19,7 @@ _WRITE_ACTIONS = {
     "modify_user_address",
     "return_delivered_order_items",
     "exchange_delivered_order_items",
+    "create_order",
 }
 
 
@@ -51,7 +53,11 @@ def business_updates(
             if action not in _WRITE_ACTIONS or operation.get("user_id") != user_id:
                 continue
             targets = [("user", user_id)]
-            if action != "modify_user_address":
+            if action == "create_order":
+                new_order_id = (operation.get("result") or {}).get("order_id")
+                if new_order_id:
+                    targets.append(("order", new_order_id))
+            elif action != "modify_user_address":
                 targets.append(("order", operation["args"]["order_id"]))
             for entity_type, entity_id in targets:
                 key = f"{entity_type}:{entity_id}"
@@ -63,6 +69,17 @@ def business_updates(
                     "needs_refresh": True,
                     "reason": "已变更，需重新查询",
                 }
+            continue
+        if kind == "call" and action == "upsert_preference" and record.get("status") == "executed":
+            key = f"profile:{user_id}"
+            updates.pop(key, None)
+            updates[key] = {
+                "type": "profile",
+                "id": user_id,
+                "read_turn": turn,
+                "needs_refresh": True,
+                "reason": "已变更，需重新查询",
+            }
             continue
         if (
             kind not in {"call", "verification_read"}

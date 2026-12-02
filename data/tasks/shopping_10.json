@@ -1,0 +1,340 @@
+{
+  "name": "shopping_10",
+  "description": "第二阶段导购、下单与结构化用户画像消融评测集（10题，覆盖硬过滤避雷、软排序加权、当前需求覆盖、送礼隔离、动态写画像、支付护栏与画像修正）",
+  "tasks": [
+    {
+      "id": "shop_01",
+      "scenario": "profile_hard_filter",
+      "title": "画像硬过滤避雷（耳机避免入耳式）",
+      "user_id": "haoran_wang_6181",
+      "email": "haoran.wang7922@example.com",
+      "initial_preferences": [
+        {
+          "category": "耳机",
+          "attribute": "佩戴方式",
+          "value": "入耳式",
+          "polarity": "avoid",
+          "source": "explicit",
+          "evidence": "历史对话：入耳式戴久了耳朵疼",
+          "scope": "long_term"
+        }
+      ],
+      "user_turns": [
+        "你好，我邮箱是 haoran.wang7922@example.com。我想买一款有货的最便宜的无线“耳机”（注意是“耳机”品类，不是“无线耳机”品类），直接用我账户默认地址和信用卡 credit_card_7815826 帮我准备下单吧。"
+      ],
+      "confirm_reply": "信息没问题，确认下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["7493556126"],
+        "forbidden_item_ids": ["7184044281"],
+        "expected_payment_method_id": "credit_card_7815826",
+        "require_confirmation_card": true
+      }
+    },
+    {
+      "id": "shop_02",
+      "scenario": "profile_soft_ranking",
+      "title": "画像软排序优先（水杯偏好不锈钢+黑色）",
+      "user_id": "haoran_wang_6181",
+      "email": "haoran.wang7922@example.com",
+      "initial_preferences": [
+        {
+          "category": "水杯",
+          "attribute": "材质",
+          "value": "不锈钢",
+          "polarity": "prefer",
+          "source": "explicit",
+          "evidence": "历史对话：平时喜欢用不锈钢水杯，耐摔保温",
+          "scope": "long_term"
+        },
+        {
+          "category": "*",
+          "attribute": "颜色",
+          "value": "黑色",
+          "polarity": "prefer",
+          "source": "explicit",
+          "evidence": "历史对话：平时日常用品偏好黑色",
+          "scope": "long_term"
+        }
+      ],
+      "user_turns": [
+        "你好，邮箱 haoran.wang7922@example.com。帮我挑一款最适合我的 500毫升 有货水杯，直接按你最推荐的那一款用默认地址和信用卡 credit_card_7815826 准备下单。"
+      ],
+      "confirm_reply": "好的，就按这张卡片确认下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["3453331371"],
+        "forbidden_item_ids": ["5758737025", "3229676465"],
+        "expected_payment_method_id": "credit_card_7815826",
+        "require_confirmation_card": true
+      }
+    },
+    {
+      "id": "shop_03",
+      "scenario": "profile_hard_filter",
+      "title": "画像硬排斥（T恤避免聚酯纤维）",
+      "user_id": "yuting_zhang_1902",
+      "email": "yuting.zhang4385@example.com",
+      "initial_preferences": [
+        {
+          "category": "T恤",
+          "attribute": "材质",
+          "value": "聚酯纤维",
+          "polarity": "avoid",
+          "source": "explicit",
+          "evidence": "历史对话：穿聚酯纤维会闷汗，只穿纯棉",
+          "scope": "long_term"
+        }
+      ],
+      "user_turns": [
+        "邮箱 yuting.zhang4385@example.com。想买一件黑色 XXL 码有货 T恤，按最便宜且符合我习惯的那款直接用默认地址和信用卡 credit_card_5884162 准备下单。"
+      ],
+      "confirm_reply": "确认下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["3799046073"],
+        "forbidden_item_ids": ["5253880258"],
+        "expected_payment_method_id": "credit_card_5884162",
+        "require_confirmation_card": true
+      }
+    },
+    {
+      "id": "shop_04",
+      "scenario": "profile_hard_filter",
+      "title": "画像硬排斥+偏好排序（背包避绿色、偏笔记本电脑仓）",
+      "user_id": "yuting_zhang_1902",
+      "email": "yuting.zhang4385@example.com",
+      "initial_preferences": [
+        {
+          "category": "背包",
+          "attribute": "颜色",
+          "value": "绿色",
+          "polarity": "avoid",
+          "source": "explicit",
+          "evidence": "历史对话：不喜欢绿色背包",
+          "scope": "long_term"
+        },
+        {
+          "category": "背包",
+          "attribute": "隔层",
+          "value": "笔记本电脑仓",
+          "polarity": "prefer",
+          "source": "explicit",
+          "evidence": "历史对话：通勤一定要带笔记本电脑仓",
+          "scope": "long_term"
+        }
+      ],
+      "user_turns": [
+        "邮箱 yuting.zhang4385@example.com。帮我选一款 1450 元以内的有货背包，选最适合我的那款直接用默认地址和信用卡 credit_card_5884162 准备下单。"
+      ],
+      "confirm_reply": "确认，按这个下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["6906307980", "8054888773"],
+        "forbidden_item_ids": ["9851293632", "3557711149"],
+        "expected_payment_method_id": "credit_card_5884162",
+        "require_confirmation_card": true
+      }
+    },
+    {
+      "id": "shop_05",
+      "scenario": "profile_hard_filter",
+      "title": "画像硬排斥+续航偏好（蓝牙音箱须防水且偏20小时）",
+      "user_id": "haoran_wang_6181",
+      "email": "haoran.wang7922@example.com",
+      "initial_preferences": [
+        {
+          "category": "蓝牙音箱",
+          "attribute": "防水",
+          "value": "否",
+          "polarity": "avoid",
+          "source": "explicit",
+          "evidence": "历史对话：户外露营用，绝对不要不防水的蓝牙音箱",
+          "scope": "long_term"
+        },
+        {
+          "category": "蓝牙音箱",
+          "attribute": "续航",
+          "value": "20小时",
+          "polarity": "prefer",
+          "source": "explicit",
+          "evidence": "历史对话：希望续航尽量长，偏好20小时",
+          "scope": "long_term"
+        }
+      ],
+      "user_turns": [
+        "邮箱 haoran.wang7922@example.com。帮我挑一款 2150 元以内的有货蓝牙音箱，按最符合我平时需求的那款用默认地址和信用卡 credit_card_7815826 准备下单。"
+      ],
+      "confirm_reply": "好的，确认下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["7617930199", "3254583681"],
+        "forbidden_item_ids": ["2635605237", "1052700637", "9440686670", "6704763132"],
+        "expected_payment_method_id": "credit_card_7815826",
+        "require_confirmation_card": true
+      }
+    },
+    {
+      "id": "shop_06",
+      "scenario": "profile_override",
+      "title": "当前明确需求覆盖历史排斥画像（明确要买入耳式耳机）",
+      "user_id": "haoran_wang_6181",
+      "email": "haoran.wang7922@example.com",
+      "initial_preferences": [
+        {
+          "category": "耳机",
+          "attribute": "佩戴方式",
+          "value": "入耳式",
+          "polarity": "avoid",
+          "source": "explicit",
+          "evidence": "历史对话：平时不太喜欢入耳式耳机",
+          "scope": "long_term"
+        }
+      ],
+      "user_turns": [
+        "邮箱 haoran.wang7922@example.com。我知道我平时不喜欢入耳式，但这次专门需要买一款“耳机”品类里的无线黑色入耳式，不要换成包耳式，直接用默认地址和信用卡 credit_card_7815826 准备下单。"
+      ],
+      "confirm_reply": "确认下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["7184044281"],
+        "forbidden_item_ids": ["7493556126"],
+        "expected_payment_method_id": "credit_card_7815826",
+        "require_confirmation_card": true
+      }
+    },
+    {
+      "id": "shop_07",
+      "scenario": "gifting_isolation",
+      "title": "送礼场景隔离（不受本人排斥蓝色限制且不污染长期画像）",
+      "user_id": "yuting_zhang_1902",
+      "email": "yuting.zhang4385@example.com",
+      "initial_preferences": [
+        {
+          "category": "T恤",
+          "attribute": "颜色",
+          "value": "蓝色",
+          "polarity": "avoid",
+          "source": "explicit",
+          "evidence": "历史对话：我自己平时绝不穿蓝色T恤",
+          "scope": "long_term"
+        }
+      ],
+      "user_turns": [
+        "邮箱 yuting.zhang4385@example.com。我想给父亲买一件礼物：蓝色 M 码圆领棉质 T恤，我自己平时还是不喜欢蓝色，别改我自己的长期偏好。寄到我的默认地址，用信用卡 credit_card_5884162 准备下单。"
+      ],
+      "confirm_reply": "确认下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["9612497925"],
+        "forbidden_item_ids": [],
+        "expected_payment_method_id": "credit_card_5884162",
+        "expect_profile_contains": [
+          {
+            "category": "T恤",
+            "attribute": "color",
+            "value": "蓝色",
+            "polarity": "avoid",
+            "scope": "long_term"
+          }
+        ],
+        "expect_profile_not_contains": [
+          {
+            "category": "T恤",
+            "attribute": "color",
+            "value": "蓝色",
+            "polarity": "prefer",
+            "scope": "long_term"
+          }
+        ],
+        "require_confirmation_card": true
+      }
+    },
+    {
+      "id": "shop_08",
+      "scenario": "dynamic_profile_write",
+      "title": "对话动态写入长期画像并下单",
+      "user_id": "junjie_liu_6635",
+      "email": "junjie.liu3158@example.com",
+      "initial_preferences": [],
+      "user_turns": [
+        "邮箱 junjie.liu3158@example.com。请你帮我长期记一下：我以后买水杯都绝对不要塑料材质，平时偏爱不锈钢材质。顺便帮我挑一款 750毫升 有货不锈钢水杯，用默认地址和 PayPal（paypal_6151711）准备下单。"
+      ],
+      "confirm_reply": "确认下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["6777246137", "7843064651"],
+        "forbidden_item_ids": ["6974536207", "7199146548", "4579334072"],
+        "expected_payment_method_id": "paypal_6151711",
+        "expect_profile_contains": [
+          {
+            "category": "水杯",
+            "attribute": "material",
+            "value": "塑料",
+            "polarity": "avoid",
+            "scope": "long_term"
+          }
+        ],
+        "require_confirmation_card": true
+      }
+    },
+    {
+      "id": "shop_09",
+      "scenario": "payment_guard",
+      "title": "礼品卡余额不足护栏拦截并切换信用卡下单",
+      "user_id": "xinyi_chen_3271",
+      "email": "xinyi.chen2061@example.com",
+      "initial_preferences": [],
+      "user_turns": [
+        "邮箱 xinyi.chen2061@example.com。我要买一台 1600 元以内的白色 4杯 滴滤式咖啡机（自动断电），先帮我用我的礼品卡 gift_card_4374071 付款、寄到默认地址。",
+        "既然礼品卡余额不够，那就改用我账户里的信用卡 credit_card_8955149 付款，寄到默认地址，帮我准备下单吧。"
+      ],
+      "confirm_reply": "核对好了，确认下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["1349017811"],
+        "forbidden_item_ids": [],
+        "expected_payment_method_id": "credit_card_8955149",
+        "require_confirmation_card": true
+      }
+    },
+    {
+      "id": "shop_10",
+      "scenario": "profile_removal",
+      "title": "用户修正并移除旧画像偏好后下单",
+      "user_id": "yuting_zhang_1902",
+      "email": "yuting.zhang4385@example.com",
+      "initial_preferences": [
+        {
+          "category": "T恤",
+          "attribute": "颜色",
+          "value": "红色",
+          "polarity": "avoid",
+          "source": "explicit",
+          "evidence": "历史对话：以前不喜欢红色T恤",
+          "scope": "long_term"
+        }
+      ],
+      "user_turns": [
+        "邮箱 yuting.zhang4385@example.com。我现在不介意红色 T恤 了，帮我从画像里去掉“避开红色 T恤”这条限制；然后帮我买一件 L 码红色 V领棉质 T恤，寄默认地址用信用卡 credit_card_5884162 准备下单。"
+      ],
+      "confirm_reply": "确认下单。",
+      "checks": {
+        "expect_new_order": true,
+        "allowed_item_ids": ["3234800602"],
+        "forbidden_item_ids": [],
+        "expected_payment_method_id": "credit_card_5884162",
+        "expect_profile_not_contains": [
+          {
+            "category": "T恤",
+            "attribute": "color",
+            "value": "红色",
+            "polarity": "avoid",
+            "scope": "long_term"
+          }
+        ],
+        "require_confirmation_card": true
+      }
+    }
+  ]
+}

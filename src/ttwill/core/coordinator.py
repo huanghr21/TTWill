@@ -25,6 +25,7 @@ from ttwill.core.task_view import task_brief, task_view
 from ttwill.core.tasks import Task, TaskChange, TaskStore
 from ttwill.gateway import (
     IDENTITY_TOOLS,
+    PROFILE_TOOLS,
     READ_TOOLS,
     BusinessError,
     CallContext,
@@ -345,7 +346,8 @@ class Coordinator:
                     state.history[-1] = deepcopy(response.message)
                 return
         readonly_batch = calls and all(
-            call["function"]["name"] in READ_TOOLS | IDENTITY_TOOLS for call in calls
+            call["function"]["name"] in READ_TOOLS | IDENTITY_TOOLS | PROFILE_TOOLS
+            for call in calls
         )
         if not calls and text.strip() and self._requires_plan(state, work):
             work.invalid_outputs.append(deepcopy(response.message))
@@ -734,6 +736,21 @@ class Coordinator:
             "才提出或调用 transfer_to_human_agents，"
             "summary 留给人工客服，message 原样向用户说明；固定转接话术由代码追加。"
             "转人工前若有有效旧卡片仍须先 complete_plan；有未完成任务不妨碍转接。\n"
+            "导购、画像与下单规则：\n"
+            "- 商品导购时默认使用 search_products(use_profile=True) 按品类、预算、"
+            "必选/排除规格与关键词检索真实有货商品（本人自购包括选最便宜/推荐款时均保持 "
+            "use_profile=True，系统会自动避开历史明确排斥项并按偏好排序），"
+            "绝不编造不存在的商品、规格或价格；"
+            "推荐时说明真实规格、价格与依据（若命中用户偏好可引用来源依据）。\n"
+            "- 当前明确需求永远优先于历史画像：用户本次明确指定的颜色、款式、预算等直接生效；"
+            "用户明确表示给他人送礼、代买或临时需求时，检索传 use_profile=False，"
+            "且不要把送礼或本次一次性条件写入 long_term 画像"
+            "（仅在用户明确表达本人长期偏好时用 upsert_preference 记录 long_term；"
+            "用户说明不再介意某项偏好时用 remove=True 修正）。\n"
+            "- 用户确定要下单购买时，核对或询问具体有货规格、"
+            "收货地址（可默认用账户地址或按用户新指定地址）与支付方式，"
+            "信息齐全后立即建 shopping_guide / create_order 任务（不传 order_id）并分派准备，"
+            "由代码展示新订单确认卡片，用户确认后再提交核验；不要在核验完成前说已下单。\n"
             + self.gateway.skills.full_policy
             + "\n可分派能力：\n"
             + json.dumps(self.runner.registry.catalog(), ensure_ascii=False)

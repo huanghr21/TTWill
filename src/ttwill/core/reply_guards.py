@@ -55,7 +55,7 @@ CLAIM_EXTRACTOR_PROMPT = """你是客服回复完成声明抽取器。只读给�
 抽取出正文里“声称本次对话已经办完或已经提交”的写操作列表。
 不判断真假，不参考对话之外的信息，只做忠实抽取。
 
-合法 action 名称（共 7 个）：
+合法 action 名称（共 8 个）：
 - cancel_pending_order（取消待发货订单）
 - modify_pending_order_address（修改待发货订单收货地址）
 - modify_pending_order_payment（修改待发货订单支付方式）
@@ -63,6 +63,7 @@ CLAIM_EXTRACTOR_PROMPT = """你是客服回复完成声明抽取器。只读给�
 - modify_user_address（修改用户账户默认地址）
 - return_delivered_order_items（已送达订单退货）
 - exchange_delivered_order_items（已送达订单换货）
+- create_order（创建新订单/下单）
 
 严格规则：
 1. 只抽取“声称本次对话已经办完/已提交”的写操作；未办理的方案、待确认提醒、
@@ -145,6 +146,10 @@ def verified_done_pairs(tasks: Iterable[Task]) -> set[tuple[str | None, str]]:
         )
         if verification.get("verified") is True:
             pairs.add((task.order_id, task.action))
+            if task.action == "create_order":
+                created_order_id = (verification.get("actual") or {}).get("order_id")
+                if created_order_id:
+                    pairs.add((created_order_id, task.action))
     return pairs
 
 

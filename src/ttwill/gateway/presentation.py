@@ -11,6 +11,9 @@ _ACTION_LABELS = {
     "get_item_details": "查询商品规格",
     "get_user_details": "查询账户详情",
     "list_all_product_types": "查询商品目录",
+    "search_products": "检索商品",
+    "get_user_profile": "读取用户画像",
+    "upsert_preference": "更新用户画像",
     "cancel_pending_order": "取消订单",
     "modify_pending_order_address": "修改订单收货地址",
     "modify_pending_order_items": "修改订单商品规格",
@@ -18,6 +21,7 @@ _ACTION_LABELS = {
     "modify_user_address": "修改账户默认地址",
     "return_delivered_order_items": "申请退货",
     "exchange_delivered_order_items": "申请换货",
+    "create_order": "创建新订单",
 }
 _REASON_LABELS = {"no longer needed": "不再需要", "ordered by mistake": "误下单"}
 
@@ -57,6 +61,17 @@ def operation_content(
         ValueError: 缺少原订单、原条目与参数不匹配，或预览不保留原付款历史前缀。
     """
     action, args, preview = operation["action"], operation["args"], operation["preview"]
+    if action == "create_order":
+        heading = f"请确认：{action_label(action)}（新订单 {preview['order_id']}）"
+        payment_entry = preview["payment_history"][0]
+        payment_text = _payment(original_user, payment_entry["payment_method_id"])
+        lines = [
+            *[f"商品：{_item(item)}" for item in preview["items"]],
+            f"订单总额：{_money(payment_entry['amount'])}，从{payment_text}支付",
+            f"收货地址：{_address(preview['address'])}",
+            "提交后：将创建待发货订单；礼品卡支付将立即扣款",
+        ]
+        return "\n".join([heading, *(f"· {line}" for line in lines)])
     target = f"订单 {args['order_id']}" if "order_id" in args else "当前账户"
     heading = f"请确认：{action_label(action)}（{target}）"
     if action == "modify_user_address":

@@ -25,6 +25,8 @@ def verification_query(operation: dict) -> tuple[str, dict]:
         raise BusinessError("该写操作没有对应的结果核验规则", code="unknown_action")
     if action == "modify_user_address":
         return "get_user_details", {"user_id": operation["args"]["user_id"]}
+    if action == "create_order":
+        return "get_order_details", {"order_id": operation["result"]["order_id"]}
     return "get_order_details", {"order_id": operation["args"]["order_id"]}
 
 
@@ -43,6 +45,17 @@ def _expected_fields(operation: dict) -> dict:
             "user_id": args["user_id"],
             "address": {field: args[field] for field in ADDRESS_FIELDS},
         }
+    if action == "create_order":
+        return deepcopy(
+            {
+                "order_id": result["order_id"],
+                "user_id": operation["user_id"],
+                "status": "pending",
+                "address": {field: args[field] for field in ADDRESS_FIELDS},
+                "items": result["items"],
+                "payment_history": result["payment_history"],
+            }
+        )
 
     expected = {"order_id": args["order_id"], "user_id": operation["user_id"]}
     if action == "modify_pending_order_address":
@@ -126,6 +139,19 @@ def _argument_evidence(action: str, args: dict, actual: dict) -> str | None:
         actual_ids = Counter(item["item_id"] for item in actual["items"])
         if not Counter(args["item_ids"]) <= actual_ids:
             return "退换货申请中的商品规格或数量超出订单"
+    elif action == "create_order":
+        actual_ids = Counter(item["item_id"] for item in actual["items"])
+        if actual_ids != Counter(args["item_ids"]):
+            return "新建订单的商品规格或数量与确认项不符"
+        history = actual["payment_history"]
+        total = round(sum(round(float(item["price"]) * 100) for item in actual["items"]) / 100.0, 2)
+        if (
+            len(history) != 1
+            or history[0]["transaction_type"] != "payment"
+            or history[0]["payment_method_id"] != args["payment_method_id"]
+            or not isclose(history[0]["amount"], total, abs_tol=1e-6)
+        ):
+            return "新建订单的付款方式或金额与确认项不符"
     return None
 
 

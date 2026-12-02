@@ -11,6 +11,7 @@ from ttwill.backend import RetailBackend
 from ttwill.core.tasks import TaskChange, TaskStore
 from ttwill.gateway import (
     IDENTITY_TOOLS,
+    PROFILE_TOOLS,
     READ_TOOLS,
     WRITE_TOOLS,
     BusinessError,
@@ -175,7 +176,7 @@ def test_coordinator_read_access_still_requires_identity_and_excludes_writes(
     """协调者验证后可直接查询全部业务读工具，但不能准备或提交写操作。"""
     gateway, context = boundary
     names = {schema["function"]["name"] for schema in gateway.schemas(context)}
-    assert READ_TOOLS | IDENTITY_TOOLS == names
+    assert READ_TOOLS | IDENTITY_TOOLS | PROFILE_TOOLS == names
     assert not names & WRITE_TOOLS and "commit" not in names
     guest = replace(context, session=SessionContext("guest"))
     assert {schema["function"]["name"] for schema in gateway.schemas(guest)} == IDENTITY_TOOLS
