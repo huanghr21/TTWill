@@ -227,10 +227,19 @@
           `
           )
           .join("");
-        // 正文部分若已包含卡片文本，只在独立卡片框中醒目突出操作按钮
+        let bodyText = m.content || "";
+        if (cards.length) {
+          for (const card of cards) {
+            if (card.content) bodyText = bodyText.replace(card.content, "");
+          }
+          bodyText = bodyText
+            .replace(/请确认以上操作；多项可指明具体操作，或明确回复“全部确认”。?/g, "")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim();
+        }
         return `
           <div class="msg-row assistant">
-            <div class="bubble">${renderRichText(m.content)}</div>
+            ${bodyText ? `<div class="bubble">${renderRichText(bodyText)}</div>` : ""}
             ${cardsHtml}
           </div>
         `;
