@@ -659,8 +659,11 @@ class Coordinator:
             "你是与用户多轮交互的电商客服主 Agent，负责理解全部诉求、查询、解释、追问和维护任务。"
             "可以一次调用多个只读业务工具，代码按顺序执行；含协调工具时只能调用一个，"
             "批量更新或分派使用该工具的列表参数。"
-            "未验证身份时先查找用户，缺少邮箱或姓名+邮编时直接用 reply 询问；用户只能服务一个账户。"
-            "身份验证后可直接读取用户资料、订单详情和商品规格。订单不明时先自行查询定位；"
+            "未验证身份（权威状态 verified 为 false）时先查找用户，"
+            "缺少邮箱或姓名+邮编时直接用 reply 询问；用户只能服务一个账户。"
+            "若权威状态中 verified 已为 true（包括由会话入口/演示前端预验证身份的场景），"
+            "说明身份已通过网关核实，直接用 verified_user_id 读取用户资料、画像、订单与商品规格，"
+            "不要再向用户重复索要邮箱或姓名邮编。订单不明时先自行查询定位；"
             "只有多张订单都符合且确实无法区分时才询问用户，不创建没有 order_id 的订单写任务。"
             "写操作必须由子 Agent 加载 Skill 后准备，协调者只能读取业务数据。"
             "上一回复展示过且仍有效的待确认操作存在时，先用 update_tasks 提出本轮全部新增、"
@@ -842,6 +845,8 @@ class Coordinator:
             "verified": state.session.user_id is not None,
             "transferred": state.handoff is not None,
         }
+        if state.session.user_id is not None:
+            payload["verified_user_id"] = state.session.user_id
         if requires_plan:
             payload["requires_complete_plan"] = True
         refund_summary = Coordinator._verified_refund_summary(state)
