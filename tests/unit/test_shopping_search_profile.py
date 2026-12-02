@@ -302,6 +302,52 @@ def test_export_snapshot_excludes_user_preferences(shopping_backend: RetailBacke
     assert set(snapshot) == {"users", "products", "orders"}
 
 
+def test_stainless_steel_preference_does_not_match_glass_or_plastic(
+    tmp_path: Path, seed_snapshot: dict
+) -> None:
+    """“不锈钢”作为材质名词不得被误判为否定前缀而错误匹配玻璃或塑料。"""
+    snapshot = deepcopy(seed_snapshot)
+    snapshot["products"]["p_cup"] = {
+        "product_id": "p_cup",
+        "name": "水杯",
+        "variants": {
+            "cup_glass": {
+                "item_id": "cup_glass",
+                "price": 315.0,
+                "available": True,
+                "options": {"color": "黑色", "material": "玻璃", "capacity": "500毫升"},
+            },
+            "cup_steel": {
+                "item_id": "cup_steel",
+                "price": 369.0,
+                "available": True,
+                "options": {"color": "黑色", "material": "不锈钢", "capacity": "500毫升"},
+            },
+        },
+    }
+    backend = RetailBackend(tmp_path / "cup.sqlite")
+    try:
+        backend.initialize(snapshot)
+        backend.upsert_preference(
+            "u1",
+            {
+                "category": "水杯",
+                "attribute": "材质",
+                "value": "不锈钢",
+                "polarity": "prefer",
+                "source": "explicit",
+                "evidence": "偏爱不锈钢水杯",
+                "scope": "long_term",
+            },
+        )
+        res = backend.query("u1", "search_products", {"category": "水杯", "use_profile": True})
+        assert [r["item_id"] for r in res["results"]] == ["cup_steel", "cup_glass"]
+        assert len(res["results"][0]["matched_preferences"]) == 1
+        assert res["results"][1]["matched_preferences"] == []
+    finally:
+        backend.close()
+
+
 def test_deliver_order_helper_transitions_pending_to_delivered(
     shopping_backend: RetailBackend,
 ) -> None:

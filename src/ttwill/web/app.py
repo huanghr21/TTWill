@@ -247,17 +247,29 @@ class DemoManager:
         self.backend.initialize(self._load_seed())
         return {"status": "reset", "demo_dir": str(self.demo_dir)}
 
-    def preset_users(self) -> list[dict[str, Any]]:
-        """返回供前端下拉选择的预设买家列表与账户摘要。"""
+    def preset_users(self, *, query: str = "", limit: int = 25) -> dict[str, Any]:
+        """返回供前端筛选与下拉选择的买家列表，支持在全部用户中按姓名/邮箱/城市检索。
+
+        Args:
+            query: 可选搜索关键词，匹配姓名、邮箱、城市或用户 ID。
+            limit: 最多返回的买家条数（1～100）。
+
+        Returns:
+            包含 total_users 与 users 列表的字典；默认优先展示典型预设买家及订单丰富的买家。
+        """
         snap = self.backend.export_snapshot()
         users_map = snap["users"]
         orders_map = snap["orders"]
-        selected_ids = [uid for uid in PRESET_USER_IDS if uid in users_map]
-        if not selected_ids:
-            selected_ids = list(users_map)[:6]
-        items = []
-        for uid in selected_ids:
-            user = users_map[uid]
+        q = query.strip().casefold()
+        preset_rank = {uid: idx for idx, uid in enumerate(PRESET_USER_IDS)}
+
+        candidates: list[tuple[tuple[int, int, int, str], dict[str, Any]]] = []
+        for uid, user in users_map.items():
+            full_name = f"{user['name']['last_name']}{user['name']['first_name']}"
+            email = user["email"]
+            city = user["address"]["city"]
+            if q and not any(q in field.casefold() for field in (full_name, email, city, uid)):
+                continue
             user_orders = [orders_map[oid] for oid in user.get("orders", []) if oid in orders_map]
             pending_cnt = sum(1 for o in user_orders if o["status"] == "pending")
             delivered_cnt = sum(1 for o in user_orders if o["status"] == "delivered")
@@ -266,20 +278,36 @@ class DemoManager:
                 for pm in (user.get("payment_methods") or {}).values()
                 if pm.get("source") == "gift_card"
             )
-            items.append(
-                {
-                    "user_id": uid,
-                    "full_name": f"{user['name']['last_name']}{user['name']['first_name']}",
-                    "email": user["email"],
-                    "zip": user["address"]["zip"],
-                    "city": user["address"]["city"],
-                    "order_count": len(user_orders),
-                    "pending_count": pending_cnt,
-                    "delivered_count": delivered_cnt,
-                    "gift_card_balance": round(gift_balance, 2),
-                }
+            sort_key = (
+                0 if uid in preset_rank else 1,
+                preset_rank.get(uid, 9999),
+                -(int(pending_cnt > 0) + int(delivered_cnt > 0) + int(gift_balance > 0)),
+                -len(user_orders),
+                uid,
             )
-        return items
+            candidates.append(
+                (
+                    sort_key,
+                    {
+                        "user_id": uid,
+                        "full_name": full_name,
+                        "email": email,
+                        "zip": user["address"]["zip"],
+                        "city": city,
+                        "order_count": len(user_orders),
+                        "pending_count": pending_cnt,
+                        "delivered_count": delivered_cnt,
+                        "gift_card_balance": round(gift_balance, 2),
+                    },
+                )
+            )
+        candidates.sort(key=lambda pair: pair[0])
+        capped = min(max(1, limit), 100)
+        return {
+            "total_users": len(users_map),
+            "matched_users": len(candidates),
+            "users": [item for _, item in candidates[:capped]],
+        }
 
     async def open_session(self, req: OpenSessionRequest) -> dict[str, Any]:
         """验证买家身份并开启或恢复一个持久化对话运行时。"""
@@ -506,9 +534,12 @@ def create_app(
         return {"status": "ok"}
 
     @app.get("/api/demo/users")
-    async def list_users() -> dict[str, Any]:
-        """列出可供模拟登录的预设买家。"""
-        return {"users": manager.preset_users()}
+    async def list_users(
+        q: str = Query(default=""),
+        limit: int = Query(default=25, ge=1, le=100),
+    ) -> dict[str, Any]:
+        """列出可供模拟登录的买家，支持按姓名、邮箱或城市检索全部买家库。"""
+        return manager.preset_users(query=q, limit=limit)
 
     @app.post("/api/session/open")
     async def open_session(req: OpenSessionRequest) -> dict[str, Any]:

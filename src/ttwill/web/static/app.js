@@ -62,8 +62,25 @@
       .join(" / ");
     $("user-summary").innerHTML = `
       <div><strong>${esc(fullName)}</strong> · ${esc(u.address.city)} ${esc(u.address.address1)} ${esc(u.address.address2)}</div>
-      <div class="hint-text">支付方式：${esc(pms)}</div>
+      <div class="row mt-6">
+        <span class="hint-text" style="flex:1;overflow:hidden;text-overflow:ellipsis;">邮箱：<code>${esc(u.email)}</code></span>
+        <button id="btn-copy-email" type="button" class="btn btn-secondary btn-sm">复制邮箱</button>
+      </div>
+      <div class="hint-text mt-6">支付方式：${esc(pms)}</div>
+      <div class="hint-text">当前会话已自动验证身份，可直接与客服对话</div>
     `;
+    $("btn-copy-email").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(u.email);
+        $("btn-copy-email").textContent = "已复制";
+        setTimeout(() => {
+          const btn = $("btn-copy-email");
+          if (btn) btn.textContent = "复制邮箱";
+        }, 1200);
+      } catch {
+        window.prompt("请复制买家邮箱：", u.email);
+      }
+    });
     $("user-summary").classList.remove("hidden");
     $("chat-input").disabled = false;
     $("btn-send").disabled = false;
@@ -288,15 +305,24 @@
     renderInspector();
   }
 
-  async function loadPresetUsers() {
-    const res = await api("/api/demo/users");
+  async function loadPresetUsers(query = "") {
+    const params = new URLSearchParams({ limit: "25" });
+    if (query.trim()) params.set("q", query.trim());
+    const res = await api(`/api/demo/users?${params.toString()}`);
     const sel = $("preset-users");
-    sel.innerHTML = res.users
-      .map(
-        (u) =>
-          `<option value="${esc(u.email)}">${esc(u.full_name)}（待发${u.pending_count}/已达${u.delivered_count} · 礼品卡¥${u.gift_card_balance}）</option>`
-      )
-      .join("");
+    const total = res.total_users ?? res.users.length;
+    const matched = res.matched_users ?? res.users.length;
+    $("users-total-hint").textContent = query.trim()
+      ? `匹配 ${matched} / ${total} 位`
+      : `显示 ${res.users.length} / 共 ${total} 位`;
+    sel.innerHTML = res.users.length
+      ? res.users
+          .map(
+            (u) =>
+              `<option value="${esc(u.email)}">${esc(u.full_name)}·${esc(u.city)}（待发${u.pending_count}/已达${u.delivered_count} · 礼品卡¥${u.gift_card_balance}）</option>`
+          )
+          .join("")
+      : `<option value="">未找到匹配买家</option>`;
   }
 
   async function loadProducts() {
@@ -319,9 +345,23 @@
       });
     }
     const excluded = res.excluded_by_profile_count || 0;
-    $("products-meta").textContent =
-      `命中 ${res.total_matched} 款有货规格` +
-      (excluded > 0 ? `（画像硬避雷过滤 ${excluded} 款）` : "");
+    const applied = (res.applied_profile || []).length;
+    const useProfileChecked = $("prod-use-profile").checked;
+    const scopeLabel = $("prod-cat").value ? `品类「${$("prod-cat").value}」` : "全部品类";
+    let profileHint = "";
+    if (!state.sessionId && useProfileChecked) {
+      profileHint = " · 未登录，暂按价格升序展示前 16 款";
+    } else if (useProfileChecked && applied === 0) {
+      profileHint = " · 当前买家暂无长期画像（先去“用户画像”注入或添加偏好即可看到排序变化）";
+    } else if (useProfileChecked && applied > 0) {
+      profileHint =
+        ` · 画像已生效（应用 ${applied} 条偏好` +
+        (excluded > 0 ? `，硬避雷过滤 ${excluded} 款` : "") +
+        "，按画像匹配度优先排序）";
+    } else {
+      profileHint = " · 已关闭画像，按价格升序展示";
+    }
+    $("products-meta").textContent = `${scopeLabel}命中 ${res.total_matched} 款有货规格（展示前 ${Math.min(16, res.results?.length || 0)} 款）${profileHint}`;
 
     const list = res.results?.length ? res.results : res.fallback_candidates || [];
     $("products-list").innerHTML = list.length
@@ -409,6 +449,13 @@
   }
 
   // 事件绑定
+  $("btn-filter-users").addEventListener("click", () => loadPresetUsers($("user-filter").value));
+  $("user-filter").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      loadPresetUsers($("user-filter").value);
+    }
+  });
   $("btn-login").addEventListener("click", () => loginWithEmail($("preset-users").value));
   $("btn-manual-login").addEventListener("click", () =>
     loginWithEmail($("manual-email").value.trim())

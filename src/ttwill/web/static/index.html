@@ -26,13 +26,20 @@
     <!-- 左栏：买家模拟登录 + 订单 / 画像 / 商品浏览 -->
     <aside class="panel panel-left">
       <section class="login-box">
-        <label class="section-label">模拟买家登录</label>
+        <div class="section-header">
+          <label class="section-label">模拟买家登录</label>
+          <span id="users-total-hint" class="hint-text"></span>
+        </div>
         <div class="row">
+          <input id="user-filter" class="input input-sm" placeholder="按姓名/邮箱/城市筛选买家…" />
+          <button id="btn-filter-users" class="btn btn-secondary btn-sm">筛选</button>
+        </div>
+        <div class="row mt-6">
           <select id="preset-users" class="input"></select>
           <button id="btn-login" class="btn btn-primary">登录</button>
         </div>
         <div class="row mt-6">
-          <input id="manual-email" class="input" placeholder="或输入任意买家邮箱…" />
+          <input id="manual-email" class="input" placeholder="或直接输入任意买家邮箱…" />
           <button id="btn-manual-login" class="btn btn-secondary">邮箱登录</button>
         </div>
         <div id="user-summary" class="user-summary hidden"></div>

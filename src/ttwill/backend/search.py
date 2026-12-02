@@ -188,6 +188,13 @@ def _option_values_for_attribute(options: dict[str, Any], attribute: str) -> lis
     return exact if exact else related
 
 
+def _is_negative_term(text: str) -> bool:
+    """判断规格值是否为否定词（排除“不锈钢”等含“不”字的材质名词）。"""
+    if text.startswith("不锈钢"):
+        return False
+    return text.startswith(_NEGATIVE_PREFIXES)
+
+
 def _value_matches(actual: str, expected: str) -> bool:
     """判断规格值是否满足预期取值，支持子串匹配与常见防水/否定语义。"""
     act = actual.casefold().strip()
@@ -196,15 +203,14 @@ def _value_matches(actual: str, expected: str) -> bool:
         return True
     if exp == act:
         return True
-    # 避免“非入耳式”误命中“入耳式”或“不防水”误命中“防水”。
-    if exp.startswith(_NEGATIVE_PREFIXES):
+    # 仅将“非X”（如“非入耳式”“非偏光”）解释为排除正向值 X 的补集语义。
+    if exp.startswith("非"):
         positive = exp[1:].strip()
         if positive and act == positive:
             return False
         return exp in act or (bool(positive) and positive not in act)
-    if act.startswith("不") or act.startswith("非") or act.startswith("无"):
-        if not exp.startswith(_NEGATIVE_PREFIXES):
-            return False
+    if _is_negative_term(act) and not _is_negative_term(exp):
+        return False
     if exp == "防水":
         return act in {"是", "防水"} or act.startswith("ipx")
     if exp in {"是", "支持", "有"}:
