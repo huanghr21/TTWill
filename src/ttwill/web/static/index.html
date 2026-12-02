@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TTWill · 多品类电商客服 Agent 实时演示台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">TT</span>
+      <div>
+        <div class="brand-title">TTWill <span class="badge">Stage 2 Live Demo</span></div>
+        <div class="brand-sub">From intent to completion · 导购 / 画像 / 下单 / 订单服务 / 售后全链路</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="active-user-pill" class="pill pill-muted">未登录买家</span>
+      <button id="btn-toggle-inspector" class="btn btn-ghost">隐藏观测面板</button>
+      <button id="btn-reset-demo" class="btn btn-danger-outline">重置演示库</button>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <!-- 左栏：买家模拟登录 + 订单 / 画像 / 商品浏览 -->
+    <aside class="panel panel-left">
+      <section class="login-box">
+        <label class="section-label">模拟买家登录</label>
+        <div class="row">
+          <select id="preset-users" class="input"></select>
+          <button id="btn-login" class="btn btn-primary">登录</button>
+        </div>
+        <div class="row mt-6">
+          <input id="manual-email" class="input" placeholder="或输入任意买家邮箱…" />
+          <button id="btn-manual-login" class="btn btn-secondary">邮箱登录</button>
+        </div>
+        <div id="user-summary" class="user-summary hidden"></div>
+      </section>
+
+      <nav class="tabs">
+        <button class="tab active" data-tab="orders">我的订单</button>
+        <button class="tab" data-tab="profile">用户画像</button>
+        <button class="tab" data-tab="products">商品目录</button>
+      </nav>
+
+      <div class="tab-content" id="tab-orders">
+        <div id="orders-list" class="scroll-list empty-hint">请先登录一位买家查看订单</div>
+      </div>
+
+      <div class="tab-content hidden" id="tab-profile">
+        <div class="profile-toolbar">
+          <button id="btn-seed-profile" class="btn btn-secondary btn-sm">一键注入示例画像</button>
+          <span class="hint-text">显式 avoid 作硬过滤，prefer 作排序加权</span>
+        </div>
+        <form id="profile-form" class="profile-form">
+          <div class="row">
+            <input id="pf-cat" class="input input-sm" placeholder="品类（如 耳机 / *）" required />
+            <input id="pf-attr" class="input input-sm" placeholder="属性（如 颜色 / 材质）" required />
+          </div>
+          <div class="row mt-6">
+            <input id="pf-val" class="input input-sm" placeholder="取值（如 黑色 / 入耳式）" required />
+            <select id="pf-pol" class="input input-sm">
+              <option value="prefer">偏好 (prefer)</option>
+              <option value="avoid">避开 (avoid)</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">添加</button>
+          </div>
+        </form>
+        <div id="profile-list" class="scroll-list empty-hint">暂无长期偏好记录</div>
+      </div>
+
+      <div class="tab-content hidden" id="tab-products">
+        <div class="product-filters">
+          <div class="row">
+            <input id="prod-q" class="input input-sm" placeholder="搜索关键词（如 防水 黑色）" />
+            <button id="btn-search-prod" class="btn btn-primary btn-sm">检索</button>
+          </div>
+          <div class="row mt-6">
+            <select id="prod-cat" class="input input-sm"><option value="">全部品类</option></select>
+            <input id="prod-max" class="input input-sm" type="number" placeholder="预算上限 ¥" />
+          </div>
+          <label class="checkbox-row mt-6">
+            <input type="checkbox" id="prod-use-profile" checked />
+            <span>启用当前用户画像过滤与排序</span>
+          </label>
+        </div>
+        <div id="products-meta" class="meta-bar"></div>
+        <div id="products-list" class="scroll-list"></div>
+      </div>
+    </aside>
+
+    <!-- 中栏：实时对话流 + 代码确认卡片 -->
+    <section class="panel panel-center">
+      <div class="quick-prompts">
+        <span class="prompt-label">快捷演示：</span>
+        <button class="chip" data-prompt="帮我推荐一款适合我的无线“耳机”，说明推荐理由，如果合适我想下单。">导购+画像推荐</button>
+        <button class="chip" data-prompt="帮我查一下我最近的订单状态。">查订单</button>
+        <button class="chip" data-prompt="我想给父亲买一件蓝色 M 码圆领棉质 T恤当礼物，别改我自己的长期偏好。">送礼隔离测试</button>
+        <button class="chip" data-prompt="记一下，我以后买水杯都绝对不要塑料材质，平时偏爱不锈钢。">写入长期画像</button>
+      </div>
+
+      <div id="chat-stream" class="chat-stream">
+        <div class="welcome-card">
+          <h3>欢迎使用 TTWill 实时演示台</h3>
+          <p>请先在左侧选择一位预设买家点击 <strong>登录</strong>，即可体验完整闭环：</p>
+          <ul>
+            <li><strong>导购 + 结构化画像</strong>：先在左侧“用户画像”注入示例偏好，体验显式 <code>avoid</code> 硬避雷与 <code>prefer</code> 排序加权；再试“送礼”或明确反向需求覆盖历史画像。</li>
+            <li><strong>两阶段确认下单</strong>：下单由 <code>shopping_guide</code> 子 Agent 准备，后端生成确认卡片，经独立 <code>ConfirmationJudge</code> 判定真实确认后才写入订单并核验。</li>
+            <li><strong>下单 → 签收 → 售后闭环</strong>：新订单创建后，可在左侧订单卡点击 <strong>模拟发货签收</strong>，立即继续发起退货或换货！</li>
+          </ul>
+        </div>
+      </div>
+
+      <form id="chat-form" class="chat-input-bar">
+        <textarea id="chat-input" rows="2" placeholder="输入买家消息（Enter 发送，Shift+Enter 换行）…" disabled></textarea>
+        <button id="btn-send" type="submit" class="btn btn-primary" disabled>发送</button>
+      </form>
+    </section>
+
+    <!-- 右栏：Agent Inspector（权威任务状态机 + 护栏/判定审计 + Token/KV Cache/费用） -->
+    <aside class="panel panel-right" id="inspector-panel">
+      <div class="inspector-section">
+        <div class="section-header">
+          <span class="section-label">Token · KV Cache · 费用</span>
+          <span id="cost-badge" class="pill pill-accent">¥0.0000</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">Input Tokens</div>
+            <div class="metric-value" id="m-input">0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">KV Cache 命中</div>
+            <div class="metric-value" id="m-cache">0%</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Output Tokens</div>
+            <div class="metric-value" id="m-output">0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">LLM 调用</div>
+            <div class="metric-value" id="m-calls">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="inspector-section">
+        <div class="section-header">
+          <span class="section-label">权威任务状态机</span>
+          <span id="task-count" class="pill pill-muted">0 项</span>
+        </div>
+        <div id="tasks-list" class="inspector-list empty-hint">当前无任务</div>
+      </div>
+
+      <div class="inspector-section flex-grow">
+        <div class="section-header">
+          <span class="section-label">护栏 · 确认判定 · 工具轨迹</span>
+          <span id="event-count" class="pill pill-muted">0 条</span>
+        </div>
+        <div id="events-list" class="inspector-list empty-hint">发送消息后实时展示执行轨迹</div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

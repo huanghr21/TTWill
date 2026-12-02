@@ -14,7 +14,13 @@ from ttwill.bootstrap import (
     run_coordinator_demo,
     run_runtime_demo,
 )
-from ttwill.gateway import AFTER_SALES_WRITES, READ_TOOLS, WRITE_TOOLS, CallContext
+from ttwill.gateway import (
+    AFTER_SALES_WRITES,
+    READ_TOOLS,
+    SHOPPING_WRITES,
+    WRITE_TOOLS,
+    CallContext,
+)
 from ttwill.llm import FakeModel, LLMClient
 from ttwill.tracing import Trace, render_tree
 
@@ -159,7 +165,12 @@ def run_business(args: argparse.Namespace) -> dict:
         context = CallContext(session, "coordinator", uuid4().hex)
         gateway.call(context, "find_user_id_by_email", {"email": args.email})
         if args.action in {"query", "prepare"}:
-            capability = "after_sales" if args.tool in AFTER_SALES_WRITES else "order_service"
+            if args.tool in AFTER_SALES_WRITES:
+                capability = "after_sales"
+            elif args.tool in SHOPPING_WRITES:
+                capability = "shopping_guide"
+            else:
+                capability = "order_service"
             context = CallContext(
                 session,
                 capability,
@@ -301,6 +312,18 @@ def main() -> None:
         action="store_true",
         help="只生成轻量复核清单，不调用模型重判 NL 断言",
     )
+    serve = subparsers.add_parser("serve", help="启动 TTWill 实时演示 Web 服务与三栏前端")
+    serve.add_argument("--config", type=Path, default=Path("config.toml"))
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--demo-dir", type=Path, default=None, help="演示数据库与检查点目录")
+    shop_ablation = subparsers.add_parser(
+        "shopping-ablation", help="运行第二阶段导购与用户画像无画像/有画像消融评测"
+    )
+    shop_ablation.add_argument("--config", type=Path, default=Path("config.toml"))
+    shop_ablation.add_argument("--tasks", type=Path, default=Path("data/tasks/shopping_10.json"))
+    shop_ablation.add_argument("--concurrency", type=int, default=4)
+    shop_ablation.add_argument("--run-id", default=None)
     args = parser.parse_args()
     try:
         if args.command == "demo":
@@ -382,6 +405,25 @@ def main() -> None:
                     indent=2,
                 )
             )
+        elif args.command == "serve":
+            import uvicorn
+
+            from ttwill.web import create_app
+
+            app = create_app(args.config, demo_dir=args.demo_dir)
+            uvicorn.run(app, host=args.host, port=args.port)
+        elif args.command == "shopping-ablation":
+            from ttwill.bench.shopping_eval import run_shopping_ablation
+
+            report = asyncio.run(
+                run_shopping_ablation(
+                    args.config,
+                    args.tasks,
+                    concurrency=args.concurrency,
+                    run_id=args.run_id,
+                )
+            )
+            print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
         elif args.command == "evaluate":
             from openai import APIError
 

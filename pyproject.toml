@@ -22,6 +22,10 @@ dependencies = [
 bench = [
     "tau2 @ git+https://github.com/sierra-research/tau2-bench.git@c06b07dd7c4d4ec61ba6ff9bcdf0b15dd7ef36d4",
 ]
+web = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.32,<1",
+]
 
 [project.scripts]
 ttwill = "ttwill.cli:main"
