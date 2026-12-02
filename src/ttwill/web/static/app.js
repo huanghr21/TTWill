@@ -27,6 +27,10 @@
       .replace(/"/g, "&quot;");
   }
 
+  function renderRichText(str) {
+    return esc(str).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  }
+
   function statusPill(status) {
     const map = {
       done: "pill-green",
@@ -226,7 +230,7 @@
         // 正文部分若已包含卡片文本，只在独立卡片框中醒目突出操作按钮
         return `
           <div class="msg-row assistant">
-            <div class="bubble">${esc(m.content)}</div>
+            <div class="bubble">${renderRichText(m.content)}</div>
             ${cardsHtml}
           </div>
         `;
@@ -279,10 +283,12 @@
                 : e.kind === "verification"
                 ? "verify"
                 : "";
-            const detail =
+            const rawDetail =
               e.reason ||
               (e.decisions ? JSON.stringify(e.decisions) : "") ||
               (e.capability ? `capability=${e.capability}` : "");
+            const detail =
+              rawDetail.length > 110 ? `${rawDetail.slice(0, 110)}…` : rawDetail;
             return `
               <div class="event-row ${cls}">
                 <div class="event-head">
@@ -557,6 +563,19 @@
     }
   });
 
-  // 初始化
-  loadPresetUsers().then(loadProducts).catch((err) => console.error(err));
+  // 初始化：支持通过 ?session_id= 恢复已有演示会话
+  (async () => {
+    try {
+      await loadPresetUsers();
+      const sid = new URLSearchParams(window.location.search).get("session_id");
+      if (sid) {
+        state.data = await api(`/api/session/${encodeURIComponent(sid)}/state`);
+        state.sessionId = sid;
+        renderAll();
+      }
+      await loadProducts();
+    } catch (err) {
+      console.error(err);
+    }
+  })();
 })();
