@@ -1,290 +1,1642 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=1160" />
-<title>TTWill · 多品类电商全链路客服 Agent</title>
-<style>
-  :root{
-    --paper:#faf8f4; --card:#ffffff; --ink:#15181f; --ink-2:#454c5a; --muted:#6b7280;
-    --rule:#e6e1d6; --teal:#0f766e; --teal-soft:#e8f5f3; --terra:#c2410c; --terra-soft:#fff1e8;
-    --navy:#1e3a5f; --navy-soft:#eef3f8;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  html,body{width:1160px;background:var(--paper);color:var(--ink);
-    font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",-apple-system,sans-serif;
-    -webkit-font-smoothing:antialiased;}
-  .poster{width:1160px;padding:36px 46px 30px;}
-  section{margin-top:28px;}
-  h2.sec{font-size:20px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:10px;margin-bottom:6px;}
-  h2.sec .no{font-size:12px;font-weight:800;color:#fff;background:var(--teal);border-radius:5px;padding:2px 8px;}
-  .sec-sub{font-size:12.5px;color:var(--muted);margin-bottom:14px;}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1180" />
+  <title>TTWill · 多品类电商全链路客服多 Agent 系统</title>
+  <style>
+    :root {
+      --canvas: #edf1f7;
+      --surface: #ffffff;
+      --surface-soft: #f7f9fc;
+      --surface-tint: #f1f5fb;
+      --border: #dce3ef;
+      --border-strong: #c5d0e3;
 
-  .masthead{border-bottom:2px solid var(--ink);padding-bottom:20px;}
-  .kicker{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--teal);text-transform:uppercase;margin-bottom:8px;}
-  .title-row{display:flex;align-items:baseline;gap:14px;}
-  h1{font-size:46px;font-weight:900;letter-spacing:-1px;}
-  .title-cn{font-size:18px;font-weight:700;color:var(--ink-2);}
-  .lead{margin-top:10px;font-size:13.5px;line-height:1.58;color:var(--ink-2);}
-  .lead b{color:var(--ink);}
-  .stack{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
-  .pill{font-size:11px;font-weight:700;color:var(--ink-2);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:4px 10px;}
-  .pill.hot{color:var(--teal);border-color:var(--teal);background:var(--teal-soft);}
+      --ink: #0c1322;
+      --ink-2: #334155;
+      --muted: #64748b;
 
-  .kpi-strip{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
-  .kpi-chip{background:linear-gradient(155deg,#ffffff,var(--navy-soft));border:1px solid var(--rule);border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(20,24,31,.04);}
-  .kpi-chip .v{font-size:19px;font-weight:900;color:var(--navy);letter-spacing:-.3px;}
-  .kpi-chip .l{font-size:9.5px;color:var(--muted);margin-top:2px;line-height:1.3;}
-  .kpi-chip.teal{background:linear-gradient(155deg,#ffffff,var(--teal-soft));}
-  .kpi-chip.teal .v{color:var(--teal);}
-  .kpi-chip.terra{background:linear-gradient(155deg,#ffffff,var(--terra-soft));}
-  .kpi-chip.terra .v{color:var(--terra);}
+      --cobalt: #2f49d1;
+      --cobalt-deep: #1e3299;
+      --cobalt-soft: #eef2ff;
+      --cobalt-line: #c7d2fe;
 
-  .arch{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:24px 28px 20px;box-shadow:0 2px 10px rgba(20,24,31,.05);}
-  .arch-row{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center;}
-  .user-box{background:var(--ink);color:#fff;border-radius:10px;padding:14px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.5;}
-  .arrow-down{width:2px;height:22px;background:var(--rule);margin:0 auto;}
-  .coord{background:linear-gradient(135deg,#24456f,var(--navy));color:#fff;border-radius:12px;padding:16px 20px;text-align:center;box-shadow:0 4px 14px rgba(30,58,95,.28);}
-  .coord .t{font-size:16px;font-weight:800;}
-  .coord .s{font-size:11px;opacity:.85;margin-top:3px;}
-  .fanout{display:grid;grid-template-columns:150px 1fr;gap:18px;margin-top:4px;}
-  .branches{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;position:relative;padding-top:26px;}
-  .branches::before{content:"";position:absolute;top:0;left:16.6%;right:16.6%;height:2px;background:var(--rule);}
-  .branch{display:flex;flex-direction:column;align-items:center;}
-  .branch .stem{width:2px;height:26px;background:var(--rule);}
-  .subagent{width:100%;background:linear-gradient(160deg,#ffffff,var(--teal-soft));border:1.5px solid var(--teal);border-radius:10px;padding:12px 10px 10px;text-align:center;box-shadow:0 2px 8px rgba(15,118,110,.08);}
-  .subagent .t{font-size:13.5px;font-weight:800;color:var(--teal);}
-  .subagent .s{font-size:10.5px;color:var(--ink-2);margin-top:3px;line-height:1.4;}
-  .subagent .tool{display:inline-block;margin-top:7px;font-size:9.5px;font-weight:700;color:var(--teal);background:#fff;border:1px solid var(--teal-line,var(--teal));border-radius:5px;padding:2px 7px;}
-  .confirm-side{background:linear-gradient(160deg,#ffffff,var(--terra-soft));border:1.5px dashed var(--terra);border-radius:10px;padding:12px 14px;text-align:center;}
-  .confirm-side .t{font-size:12px;font-weight:800;color:var(--terra);}
-  .confirm-side .s{font-size:10px;color:var(--ink-2);margin-top:3px;line-height:1.4;}
-  .side-row{display:grid;grid-template-columns:150px 1fr;gap:18px;margin-top:18px;align-items:start;}
-  .readonly-note{font-size:10.5px;color:var(--muted);line-height:1.5;}
+      --emerald: #05825e;
+      --emerald-deep: #065f46;
+      --emerald-soft: #ecfdf5;
+      --emerald-line: #a7f3d0;
 
-  .pipeline{margin-top:20px;background:var(--paper);border:1px dashed var(--rule);border-radius:10px;padding:14px 16px;}
-  .pipeline .cap{font-size:11px;font-weight:800;color:var(--ink-2);margin-bottom:10px;}
-  .steps{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:8px;}
-  .step{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:9px 8px;text-align:center;}
-  .step .n{font-size:10px;font-weight:800;color:#fff;background:var(--terra);border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:4px;}
-  .step .t{font-size:11px;font-weight:700;color:var(--ink);}
-  .step .s{font-size:9.5px;color:var(--muted);margin-top:2px;}
-  .pipeline-note{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.5;}
+      --violet: #6d28d9;
+      --violet-deep: #4c1d95;
+      --violet-soft: #f5f3ff;
+      --violet-line: #ddd6fe;
 
-  .persist{display:grid;grid-template-columns:150px 1fr;gap:18px;margin-top:18px;}
-  .persist-box{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;font-size:11px;color:var(--ink-2);}
-  .persist-box b{color:var(--ink);}
+      --cyan: #0e7490;
+      --cyan-soft: #ecfeff;
+      --cyan-line: #a5f3fc;
 
-  .hl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
-  .hl{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;}
-  .hl .t{font-size:13px;font-weight:800;margin-bottom:5px;}
-  .hl .s{font-size:11.5px;color:var(--ink-2);line-height:1.55;}
-  .hl code{background:var(--paper);border-radius:4px;padding:1px 4px;font-size:10.5px;}
+      --amber: #b45309;
+      --amber-vivid: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-line: #fde68a;
 
-  .exp-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;}
-  table.cmp{width:100%;border-collapse:collapse;font-size:12px;}
-  table.cmp th{background:var(--navy);color:#fff;font-size:11px;font-weight:700;padding:8px 10px;text-align:left;}
-  table.cmp td{padding:8px 10px;border-bottom:1px solid var(--rule);}
-  table.cmp tr.best td{font-weight:800;color:var(--teal);}
-  .exp-note{display:flex;flex-direction:column;justify-content:center;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;font-size:12px;line-height:1.75;color:var(--ink-2);}
-  .exp-note b{color:var(--ink);}
-  .kpi-mini{display:flex;gap:10px;margin-top:10px;}
-  .kpi-mini .k{flex:1;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px;text-align:center;}
-  .kpi-mini .k .v{font-size:17px;font-weight:900;color:var(--teal);}
-  .kpi-mini .k .l{font-size:9.5px;color:var(--muted);margin-top:2px;}
+      --crimson: #be123c;
+      --crimson-soft: #fff1f2;
+      --crimson-line: #fecdd3;
 
-  .demo-wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start;}
-  .demo-img{width:100%;border-radius:10px;border:1px solid var(--rule);display:block;box-shadow:0 2px 10px rgba(20,24,31,.06);}
-  .demo-caption{font-size:11.5px;color:var(--ink-2);line-height:1.6;}
-  .demo-caption li{margin-bottom:10px;list-style:none;padding-left:14px;position:relative;}
-  .demo-caption li::before{content:"—";position:absolute;left:0;color:var(--teal);}
-  .demo-run{margin-top:14px;background:var(--ink);color:#d8f3ef;border-radius:8px;padding:10px 12px;font-family:"SF Mono",Consolas,monospace;font-size:10.5px;line-height:1.6;}
-  .demo-run .c1{color:#9ae6b4;}
-  .demo-run .c2{color:#fbd38d;}
+      --obsidian: #0f172a;
+      --obsidian-2: #1e293b;
+    }
 
-  footer{margin-top:30px;border-top:1px solid var(--rule);padding-top:14px;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);}
-</style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 1180px;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .poster {
+      width: 1180px;
+      background: var(--canvas);
+      padding: 28px 36px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+
+    /* ===== SCULPTURAL BENTO-SPLIT ARCHITECTURAL HERO ===== */
+    .hero-frame {
+      position: relative;
+      background: linear-gradient(132deg, #ffffff 0%, #f3f6ff 54%, #eefcf8 100%);
+      border: 1px solid #d1dcf0;
+      border-radius: 22px;
+      padding: 32px 34px 30px;
+      box-shadow: 0 14px 38px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
+      overflow: hidden;
+    }
+    .hero-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(47, 73, 209, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(47, 73, 209, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.75) 0%, transparent 62%);
+      -webkit-mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.75) 0%, transparent 62%);
+      pointer-events: none;
+    }
+    .hero-frame::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--cobalt) 0%, #0ea5e9 52%, var(--emerald) 100%);
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1.18fr 0.98fr;
+      gap: 30px;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .brand-chip {
+      background: var(--obsidian);
+      color: #ffffff;
+      font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      padding: 4px 11px;
+      border-radius: 99px;
+    }
+    .eyebrow-sub {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--cobalt);
+      letter-spacing: 0.4px;
+    }
+
+    .hero-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .hero-title {
+      font-size: 54px;
+      font-weight: 900;
+      letter-spacing: -1.8px;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .hero-slogan {
+      font-size: 19px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--cobalt-deep), var(--emerald));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.2px;
+    }
+    .hero-subtitle {
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .hero-desc {
+      margin-top: 10px;
+      font-size: 13.2px;
+      line-height: 1.72;
+      color: var(--ink-2);
+    }
+    .hero-desc strong { color: var(--ink); }
+
+    .hero-tags {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .htag {
+      font-size: 11.2px;
+      font-weight: 700;
+      color: var(--ink-2);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #d3ddec;
+      border-radius: 8px;
+      padding: 5px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .htag-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Right Side: Asymmetric 2-over-3 Bento Metric Mosaic */
+    .bento-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bento-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .bento-bottom {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .m-tile {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #d6e0f0;
+      border-radius: 14px;
+      padding: 15px 16px 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.045);
+    }
+    .m-tile.featured-cobalt {
+      background: linear-gradient(155deg, #ffffff 10%, #eef2ff 100%);
+      border-color: #c2cefc;
+    }
+    .m-tile.featured-emerald {
+      background: linear-gradient(155deg, #ffffff 10%, #ecfdf5 100%);
+      border-color: #a7f3d0;
+    }
+    .m-tile.sub-violet { border-top: 3px solid var(--violet); }
+    .m-tile.sub-emerald { border-top: 3px solid var(--emerald); }
+    .m-tile.sub-cyan { border-top: 3px solid var(--cyan); }
+
+    .m-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .m-val {
+      font-size: 31px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      line-height: 1.05;
+      color: var(--cobalt-deep);
+    }
+    .m-tile.featured-emerald .m-val { color: var(--emerald-deep); }
+    .m-tile.small { padding: 13px 13px 12px; }
+    .m-tile.small .m-val { font-size: 23px; letter-spacing: -0.6px; }
+    .m-tile.sub-violet .m-val { color: var(--violet); }
+    .m-tile.sub-emerald .m-val { color: var(--emerald); }
+    .m-tile.sub-cyan .m-val { color: var(--cyan); }
+
+    .m-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .m-pill.cobalt { background: #dbeafe; color: var(--cobalt-deep); }
+    .m-pill.emerald { background: #d1fae5; color: var(--emerald-deep); }
+
+    .m-label {
+      margin-top: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .m-tile.small .m-label { font-size: 11.8px; margin-top: 5px; }
+    .m-note {
+      margin-top: 4px;
+      font-size: 11px;
+      line-height: 1.48;
+      color: var(--muted);
+    }
+    .m-tile.small .m-note { font-size: 10.4px; line-height: 1.44; }
+
+    /* ===== SHARED SECTION CHROME ===== */
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .sec-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .sec-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      min-width: 34px;
+      padding: 0 9px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--cobalt), #3b82f6);
+      color: #ffffff;
+      font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 3px 8px rgba(47, 73, 209, 0.25);
+    }
+    .sec-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--ink);
+    }
+    .sec-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 6px 22px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.025);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .card-title {
+      font-size: 14.8px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .tag-cobalt { background: var(--cobalt-soft); color: var(--cobalt); border: 1px solid var(--cobalt-line); }
+    .tag-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-line); }
+    .tag-violet { background: var(--violet-soft); color: var(--violet); border: 1px solid var(--violet-line); }
+    .tag-cyan { background: var(--cyan-soft); color: var(--cyan); border: 1px solid var(--cyan-line); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-line); }
+    .tag-crimson { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-line); }
+
+    .two-col { display: grid; grid-template-columns: 1.04fr 0.96fr; gap: 20px; }
+    .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+
+    /* ===== 01 FULL-LOOP SCENARIOS & TYPICAL DIALOGUE ===== */
+    .loop-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: linear-gradient(90deg, #eef2ff 0%, #ecfeff 50%, #ecfdf5 100%);
+      border: 1px solid #c7d6f5;
+      border-radius: 11px;
+      padding: 11px 14px;
+      margin-bottom: 16px;
+      font-size: 12.2px;
+      font-weight: 800;
+      color: var(--cobalt-deep);
+    }
+    .loop-arrow { color: #60a5fa; font-weight: 900; }
+
+    .cap-group {
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--cobalt);
+      border-radius: 11px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      margin-bottom: 12px;
+    }
+    .cap-group:last-child { margin-bottom: 0; }
+    .cap-group.is-emerald { border-left-color: var(--emerald); }
+    .cap-group.is-violet { border-left-color: var(--violet); }
+    .cap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .cap-name { font-size: 13px; font-weight: 800; color: var(--ink); }
+    .tool-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tool-chip {
+      font-size: 11.4px;
+      background: #ffffff;
+      border: 1px solid #d8e1ee;
+      border-radius: 7px;
+      padding: 4px 9px;
+      color: var(--ink-2);
+    }
+    .tool-chip strong { color: var(--ink); }
+
+    .chat-box { display: flex; flex-direction: column; gap: 10px; }
+    .chat-u {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--cobalt), #3b63f6);
+      color: #ffffff;
+      font-size: 12.2px;
+      line-height: 1.55;
+      padding: 9px 13px;
+      border-radius: 13px 13px 4px 13px;
+      max-width: 88%;
+      box-shadow: 0 3px 10px rgba(47, 73, 209, 0.2);
+    }
+    .chat-sys {
+      align-self: stretch;
+      text-align: center;
+      font-size: 11.2px;
+      font-weight: 700;
+      color: var(--emerald-deep);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-line);
+      border-radius: 9px;
+      padding: 6px 11px;
+    }
+    .chat-a {
+      align-self: flex-start;
+      background: var(--surface-tint);
+      border: 1px solid #e2e8f4;
+      color: var(--ink);
+      font-size: 12.2px;
+      line-height: 1.58;
+      padding: 9px 13px;
+      border-radius: 13px 13px 13px 4px;
+      max-width: 93%;
+    }
+    .chat-card {
+      background: linear-gradient(180deg, #fffdf5 0%, #fffbeb 100%);
+      border: 1.5px solid #f59e0b;
+      border-left: 4.5px solid #d97706;
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 11.8px;
+      line-height: 1.65;
+      color: var(--ink);
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.08);
+    }
+    .chat-card-h {
+      font-weight: 800;
+      color: #92400e;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    /* ===== 02 ARCHITECTURE SVG ===== */
+    .arch-card { padding: 22px 24px 20px; }
+    .arch-legend {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.4px;
+      color: var(--ink-2);
+    }
+    .legend-group {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 15px;
+      align-items: center;
+    }
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+    .leg-line {
+      width: 24px;
+      height: 3.5px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .leg-line.cobalt { background: var(--cobalt); }
+    .leg-line.emerald { background: var(--emerald); }
+    .leg-line.amber { background: var(--amber-vivid); }
+    .arch-svg { width: 100%; height: auto; display: block; }
+
+    /* ===== 03 SIX FOUNDATIONAL TECHNICAL DESIGN CARDS ===== */
+    .hl-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3.5px solid var(--cobalt);
+      border-radius: 14px;
+      padding: 20px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 5px 18px rgba(15, 23, 42, 0.038);
+    }
+    .hl-card.is-amber { border-top-color: var(--amber-vivid); }
+    .hl-card.is-violet { border-top-color: var(--violet); }
+    .hl-card.is-cyan { border-top-color: var(--cyan); }
+    .hl-card.is-emerald { border-top-color: var(--emerald); }
+
+    .hl-top { display: flex; flex-direction: column; gap: 9px; }
+    .hl-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hl-idx {
+      font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .hl-title {
+      font-size: 14.8px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+    .hl-desc {
+      font-size: 12.2px;
+      line-height: 1.68;
+      color: var(--ink-2);
+    }
+    .hl-desc strong { color: var(--ink); }
+    .hl-desc code {
+      font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      color: var(--cobalt-deep);
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .hl-foot {
+      font-size: 11.4px;
+      font-weight: 700;
+      line-height: 1.48;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--cobalt-soft);
+      border-left: 3.5px solid var(--cobalt);
+      color: var(--cobalt-deep);
+    }
+    .hl-foot.amber { background: var(--amber-soft); border-left-color: var(--amber-vivid); color: #92400e; }
+    .hl-foot.violet { background: var(--violet-soft); border-left-color: var(--violet); color: var(--violet-deep); }
+    .hl-foot.cyan { background: var(--cyan-soft); border-left-color: var(--cyan); color: #155e75; }
+    .hl-foot.emerald { background: var(--emerald-soft); border-left-color: var(--emerald); color: var(--emerald-deep); }
+
+    /* ===== 04 REDESIGNED EXPERIMENTS: FULL-WIDTH MATRIX + 3 HETEROGENEOUS DEEP-DIVE CARDS ===== */
+    .exp-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    table.matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12.6px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    table.matrix th {
+      background: var(--surface-tint);
+      color: var(--muted);
+      font-size: 11.4px;
+      font-weight: 800;
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1.5px solid var(--border-strong);
+    }
+    table.matrix th.c, table.matrix td.c {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    table.matrix td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #eef2f7;
+      color: var(--ink-2);
+    }
+    table.matrix tr:last-child td { border-bottom: none; }
+    table.matrix tr.best td {
+      background: linear-gradient(90deg, #eef2ff 0%, #f5f8ff 100%);
+      color: var(--ink);
+      font-weight: 800;
+    }
+    table.matrix tr.best td:first-child {
+      box-shadow: inset 4px 0 0 var(--cobalt);
+    }
+
+    .stat-pill {
+      display: inline-block;
+      padding: 2.5px 10px;
+      border-radius: 99px;
+      font-size: 11.6px;
+      font-weight: 800;
+    }
+    .stat-pill.ok { background: var(--emerald-soft); color: var(--emerald-deep); border: 1px solid var(--emerald-line); }
+    .stat-pill.bad { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-line); }
+    .stat-pill.muted { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border); font-weight: 700; }
+
+    .delta-strip {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .delta-chip {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--cobalt);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .delta-chip.amber { border-left-color: var(--amber-vivid); }
+    .delta-chip.violet { border-left-color: var(--violet); }
+    .delta-chip-h {
+      font-size: 11.6px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .delta-chip-b {
+      font-size: 11.8px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+    .delta-chip-b strong { color: var(--cobalt-deep); }
+    .delta-chip.amber .delta-chip-b strong { color: var(--amber); }
+    .delta-chip.violet .delta-chip-b strong { color: var(--violet); }
+
+    /* Bottom 3 Heterogeneous Cards */
+    .deep-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3.5px solid var(--crimson);
+      border-radius: 15px;
+      padding: 20px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.038);
+    }
+    .deep-card.is-emerald { border-top-color: var(--emerald); }
+    .deep-card.is-cyan { border-top-color: var(--cyan); }
+
+    .alert-box {
+      background: var(--crimson-soft);
+      border: 1px solid var(--crimson-line);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 11.8px;
+      line-height: 1.58;
+      color: #881337;
+    }
+    .alert-box strong { color: #9f1239; }
+
+    .guard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .guard-cell {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .guard-num {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .guard-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Card 2: Split-Dimension Profile Ablation */
+    .split-block {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .split-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .split-title { font-size: 12.2px; font-weight: 800; color: var(--ink); }
+    .mini-bars { display: flex; flex-direction: column; gap: 6px; }
+    .mb-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 64px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.2px;
+    }
+    .mb-lbl { font-weight: 700; color: var(--ink-2); }
+    .mb-track { height: 9px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .mb-fill { height: 100%; border-radius: 99px; }
+    .mb-fill.em { background: linear-gradient(90deg, var(--emerald), #10b981); }
+    .mb-fill.gr { background: #94a3b8; }
+    .mb-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+    .mini-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mini-pill {
+      font-size: 10.8px;
+      font-weight: 700;
+      color: var(--emerald-deep);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-line);
+      border-radius: 7px;
+      padding: 4px 8px;
+    }
+
+    /* Card 3: Before -> After KV Cache Table */
+    .ba-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ba-row {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ba-k { font-size: 11.6px; font-weight: 700; color: var(--ink-2); }
+    .ba-vals {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+    .ba-old { color: var(--muted); font-weight: 600; }
+    .ba-arr { color: var(--cyan); font-weight: 900; }
+    .ba-new { color: var(--ink); font-weight: 800; }
+    .ba-delta {
+      font-size: 10.8px;
+      font-weight: 800;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid var(--cyan-line);
+      border-radius: 99px;
+      padding: 1.5px 7px;
+    }
+
+    /* ===== 05 LIVE DEMO ===== */
+    .browser-frame {
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      overflow: hidden;
+      background: var(--obsidian);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.11);
+    }
+    .browser-bar {
+      height: 32px;
+      background: var(--obsidian);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #28354b;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 9.5px; height: 9.5px; border-radius: 50%; }
+    .dot.r { background: #ef4444; }
+    .dot.y { background: #f59e0b; }
+    .dot.g { background: #22c55e; }
+    .url-bar {
+      font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      background: var(--obsidian-2);
+      border: 1px solid #334155;
+      padding: 2.5px 15px;
+      border-radius: 99px;
+    }
+    .win-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+    .browser-frame img { display: block; width: 100%; height: auto; }
+
+    .demo-callouts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .callout {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+      font-size: 12px;
+      line-height: 1.62;
+      color: var(--ink-2);
+    }
+    .callout strong {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      font-size: 12.8px;
+      margin-bottom: 5px;
+    }
+    .c-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+    .launch-bar {
+      margin-top: 14px;
+      background: var(--obsidian);
+      border-radius: 11px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 11.6px;
+      color: #e2e8f0;
+    }
+    .launch-cmds { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; }
+    .launch-bar .p { color: #34d399; font-weight: 800; margin-right: 6px; }
+    .launch-bar .c { color: #94a3b8; }
+
+    /* ===== FOOTER ===== */
+    .footer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 15px 22px;
+      font-size: 11.5px;
+      line-height: 1.65;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+    .footer strong { color: var(--ink); }
+    .footer-right {
+      white-space: nowrap;
+      text-align: right;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+  </style>
 </head>
 <body>
-<div class="poster">
+  <div class="poster">
+    <!-- ===== SCULPTURAL BENTO-SPLIT ARCHITECTURAL HERO ===== -->
+    <header class="hero-frame">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-eyebrow">
+            <span class="brand-chip">TALK → TASK → WILL</span>
+            <span class="eyebrow-sub">Multi-Agent E-Commerce Customer Service System</span>
+          </div>
 
-  <div class="masthead">
-    <div class="kicker">Multi-Agent E-Commerce Customer Service · Open-Source Project</div>
-    <div class="title-row">
-      <h1>TTWill</h1>
-      <span class="title-cn">理解意愿，完成所托</span>
-    </div>
-    <p class="lead">面向买家的多品类电商客服多 Agent 系统：<b>协调者按任务分派给导购、订单服务、售后三类子 Agent</b>，写操作强制走代码护栏的两阶段确认与核验闭环，LangGraph 检查点支撑跨会话续办。覆盖导购画像、下单、订单修改/取消与退换货全链路，配实时三栏演示台。</p>
-    <div class="stack">
-      <span class="pill hot">Python 3.12 · uv</span>
-      <span class="pill hot">Coordinator + 3 SubAgents</span>
-      <span class="pill hot">LangGraph + SQLite Checkpoint</span>
-      <span class="pill">Skill 按需门控</span>
-      <span class="pill">Self-Query + BM25 + 画像 RRF</span>
-      <span class="pill">FastAPI 三栏演示台</span>
-      <span class="pill">τ²-bench retail 中文数据</span>
-    </div>
-  </div>
+          <div class="hero-title-wrap">
+            <h1 class="hero-title">TTWill</h1>
+            <span class="hero-slogan">From intent to completion · 理解意愿，完成所托</span>
+          </div>
 
-  <section>
-    <h2 class="sec"><span class="no">01</span>核心设计：一个协调者，三类隔离子 Agent，写操作强制两阶段核验</h2>
-    <p class="sec-sub">协调者只负责理解诉求、维护任务状态与只读查询，不持有任何写入权；写操作的"确认"由独立判定器和代码核验完成，不靠提示词约束。</p>
+          <div class="hero-subtitle">任务驱动多 Agent · 两阶段受控事务 · 结构化画像检索的买家侧全链路客服</div>
 
-    <div class="arch">
-      <div class="arch-row">
-        <div class="user-box">买家消息<br/><span style="opacity:.75;font-weight:500;">Web 演示台 / τ² 评测</span></div>
-        <div class="arrow-down" style="margin-left:0;"></div>
-      </div>
-      <div class="fanout">
-        <div></div>
-        <div class="coord">
-          <div class="t">Coordinator 协调者</div>
-          <div class="s">身份验证 · 任务清单维护 · 只读查询 · 分派任务 · 汇总回复 · 不持有写入权</div>
+          <p class="hero-desc">
+            以<strong>任务驱动协调者 + 三类隔离子 Agent</strong> 取代“单意图一次分派”，结合<strong>自建 ACID 业务后端、两阶段代码护栏、Skill 按需门控、五区上下文编译与结构化画像检索</strong>，打通「导购 → 下单 → 订单服务 → 退换货」闭环——从“给建议”升级为<strong>查真实状态 → 办业务 → 核结果</strong>。
+          </p>
+
+          <div class="hero-tags">
+            <span class="htag"><span class="htag-dot" style="background:var(--cobalt);"></span>Coordinator + 3 SubAgents</span>
+            <span class="htag"><span class="htag-dot" style="background:var(--amber-vivid);"></span>两阶段写护栏 + 独立确认判定</span>
+            <span class="htag"><span class="htag-dot" style="background:var(--violet);"></span>Skill 按需门控</span>
+            <span class="htag"><span class="htag-dot" style="background:var(--cyan);"></span>五区上下文编译 + LangGraph</span>
+            <span class="htag"><span class="htag-dot" style="background:var(--emerald);"></span>Self-Query + BM25 + 画像 RRF</span>
+            <span class="htag"><span class="htag-dot" style="background:var(--obsidian);"></span>FastAPI 三栏演示台</span>
+          </div>
         </div>
-      </div>
-      <div class="fanout">
-        <div></div>
-        <div class="branches">
-          <div class="branch">
-            <div class="stem"></div>
-            <div class="subagent">
-              <div class="t">导购 SubAgent</div>
-              <div class="s">检索商品、融合画像、给出带依据的推荐</div>
-              <span class="tool">search_products</span>
+
+        <!-- Asymmetric 2-over-3 Bento Highlight Metrics -->
+        <div class="bento-metrics">
+          <div class="bento-top">
+            <div class="m-tile featured-cobalt">
+              <div class="m-head">
+                <span class="m-val">91.3%</span>
+                <span class="m-pill cobalt">600 题次领先</span>
+              </div>
+              <div class="m-label">retail_50 统一复核</div>
+              <div class="m-note">官方 pass@1 82.7% · 同护栏较单 Agent +4.6 pp</div>
+            </div>
+
+            <div class="m-tile featured-emerald">
+              <div class="m-head">
+                <span class="m-val">0 / 553</span>
+                <span class="m-pill emerald">732 项操作</span>
+              </div>
+              <div class="m-label">零越权 · 零假确认</div>
+              <div class="m-note">0% 跳卡提交 · 100% 写后重读核验 · 0 误放行</div>
             </div>
           </div>
-          <div class="branch">
-            <div class="stem"></div>
-            <div class="subagent">
-              <div class="t">订单服务 SubAgent</div>
-              <div class="s">待发货订单：改地址 / 改支付 / 改规格 / 取消</div>
-              <span class="tool">modify / cancel</span>
+
+          <div class="bento-bottom">
+            <div class="m-tile small sub-violet">
+              <div class="m-val">+6.7 pp</div>
+              <div class="m-label">stress_10 压力领先</div>
+              <div class="m-note">86.7% vs 单 ReAct 80.0% · 0 误写</div>
+            </div>
+
+            <div class="m-tile small sub-emerald">
+              <div class="m-val">10 / 10</div>
+              <div class="m-label">shopping_10 消融</div>
+              <div class="m-note">有画像 100% vs 无画像 60% · 0 误杀</div>
+            </div>
+
+            <div class="m-tile small sub-cyan">
+              <div class="m-val">88.5%</div>
+              <div class="m-label">KV 命中 · 低单题费</div>
+              <div class="m-note">导购 ¥0.019 · 售后配对 ¥0.032</div>
             </div>
           </div>
-          <div class="branch">
-            <div class="stem"></div>
-            <div class="subagent">
-              <div class="t">售后 SubAgent</div>
-              <div class="s">已送达订单：退货 / 换货，同单动作互斥</div>
-              <span class="tool">return / exchange</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== 01 全链路业务闭环与典型交互 ===== -->
+    <section>
+      <div class="sec-head">
+        <div class="sec-left">
+          <span class="sec-badge">01</span>
+          <h2 class="sec-title">全链路业务闭环与典型交互</h2>
+        </div>
+        <span class="sec-sub">自建 50 品类 / 591 规格 / 500 买家中文业务库，8 项写操作共用两阶段确认协议</span>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">三大场景 · 八项写操作 + 导购与画像工具</span>
+            <span class="tag tag-cobalt">18 个业务工具</span>
+          </div>
+
+          <div class="loop-flow">
+            <span>① 导购检索 &amp; 画像</span>
+            <span class="loop-arrow">→</span>
+            <span>② 确认卡片下单</span>
+            <span class="loop-arrow">→</span>
+            <span>③ 待发货改/取消</span>
+            <span class="loop-arrow">→</span>
+            <span>④ 签收后退换货</span>
+          </div>
+
+          <div class="cap-group is-emerald">
+            <div class="cap-head">
+              <span class="cap-name">导购与下单 · shopping_guide</span>
+              <span class="tag tag-emerald">检索 + 画像 + 下单</span>
+            </div>
+            <div class="tool-chips">
+              <span class="tool-chip">search_products（Self-Query + BM25 + 画像 RRF）</span>
+              <span class="tool-chip">get_user_profile / upsert_preference</span>
+              <span class="tool-chip"><strong>create_order</strong>（两阶段下单）</span>
+            </div>
+          </div>
+
+          <div class="cap-group">
+            <div class="cap-head">
+              <span class="cap-name">订单服务 · order_service</span>
+              <span class="tag tag-cobalt">5 项写操作</span>
+            </div>
+            <div class="tool-chips">
+              <span class="tool-chip">取消待发货订单</span>
+              <span class="tool-chip">改订单收货地址</span>
+              <span class="tool-chip">改支付方式</span>
+              <span class="tool-chip">改待发货商品规格</span>
+              <span class="tool-chip">改账户默认地址</span>
+            </div>
+          </div>
+
+          <div class="cap-group is-violet">
+            <div class="cap-head">
+              <span class="cap-name">售后办理 · after_sales + 人工交接</span>
+              <span class="tag tag-violet">2 项写操作 + 转人工</span>
+            </div>
+            <div class="tool-chips">
+              <span class="tool-chip">已送达整单退货（原路 / 礼品卡）</span>
+              <span class="tool-chip">已送达同款换货（规格 + 差价）</span>
+              <span class="tool-chip">transfer_to_human_agents（状态固化）</span>
             </div>
           </div>
         </div>
-      </div>
-      <div class="side-row">
-        <div></div>
-        <div style="display:flex;gap:16px;align-items:flex-start;">
-          <div class="confirm-side" style="flex:0 0 220px;">
-            <div class="t">ConfirmationJudge 独立确认判定器</div>
-            <div class="s">不属于三类子 Agent；只读「上一轮展示的卡片 + 用户原话」，判定确认 / 拒绝 / 修改 / 无关</div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">典型多轮闭环（画像避雷 → 两阶段确认下单）</span>
+            <span class="tag tag-amber">模型不可自行提交</span>
           </div>
-          <div class="readonly-note" style="flex:1;padding-top:6px;">
-            每种子 Agent 按任务开独立短生命周期实例，只能调用「准备」而不能「提交」；加载对应 Skill 后才解锁写工具（门控）；用完即销毁，结构化返回（actions / facts / missing）全部由代码从网关记录回填，模型不能自称"已完成"。
+
+          <div class="chat-box">
+            <div class="chat-u">帮我选一款适合我的无线“耳机”，用默认地址和信用卡直接准备下单。</div>
+            <div class="chat-sys">search_products(use_profile=True)：硬过滤 avoid「入耳式」，加权 prefer「黑色」</div>
+            <div class="chat-a">已为您避开之前提到佩戴不适的入耳式，选中<strong>包耳式 / 无线 / 黑色（¥2428.79）</strong>并完成下单准备：</div>
+            <div class="chat-card">
+              <div class="chat-card-h">请确认：创建新订单（新订单 #W7884001） · 代码权威生成</div>
+              · 商品：耳机 包耳式 / 无线 / 黑色（¥2428.79）<br />
+              · 支付：订单总额 ¥2428.79，信用卡（Mastercard 尾号 9212）<br />
+              · 地址：中国 / 四川省 / 成都市 / 锦江路 986 号 / 259 室 / 610041<br />
+              · 提交后：创建待发货订单；礼品卡支付将立即扣款
+            </div>
+            <div class="chat-u">信息没问题，确认办理。</div>
+            <div class="chat-sys">ConfirmationJudge(confirm) → 代码 commit → 重读 orders 表核验通过 → done</div>
+            <div class="chat-a">订单 <strong>#W7884001</strong> 已创建并核验完成（待发货）。后续改址、取消或签收后退换货均可直接办理。</div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="pipeline">
-        <div class="cap">任意子 Agent 的写操作 · 强制走同一套五步闭环（模型不持有提交工具，全部由代码驱动）</div>
-        <div class="steps">
-          <div class="step"><span class="n">1</span><div class="t">准备 Prepare</div><div class="s">生成预览，不落库</div></div>
-          <div class="step"><span class="n">2</span><div class="t">出卡暂停</div><div class="s">回复附确认卡片</div></div>
-          <div class="step"><span class="n">3</span><div class="t">独立判定</div><div class="s">ConfirmationJudge</div></div>
-          <div class="step"><span class="n">4</span><div class="t">代码提交</div><div class="s">凭操作 ID 调后端</div></div>
-          <div class="step"><span class="n">5</span><div class="t">执行后核验</div><div class="s">重读比对才标 done</div></div>
+    <!-- ===== 02 核心架构：1 协调者 → 3 显眼子 Agent + 受控写闭环 ===== -->
+    <section>
+      <div class="sec-head">
+        <div class="sec-left">
+          <span class="sec-badge">02</span>
+          <h2 class="sec-title">核心架构：协调者一分三子 Agent 与两阶段受控写闭环</h2>
         </div>
-        <div class="pipeline-note">同一订单的写任务按「订单 × 动作类型」汇总后串行锁定，避免并发冲突或把一次性修改拆成多笔操作；判定失败 / 输出不合格统一按「未确认」处理，不放行写入。</div>
+        <span class="sec-sub">模型负责理解、规划与准备，代码护栏负责权限隔离、确认授权、原子提交与写后核验</span>
       </div>
 
-      <div class="persist">
-        <div></div>
-        <div class="persist-box"><b>持久化与恢复：</b>LangGraph + AsyncSqliteSaver 检查点是任务状态唯一权威来源；跨会话续办先重新验证身份，再按业务后端操作记录对账（已提交 ≠ 已核验），待确认操作一律重新展示，不凭旧卡片放行。</div>
-      </div>
-    </div>
-  </section>
+      <div class="card arch-card">
+        <div class="arch-legend">
+          <div class="legend-group">
+            <span class="leg-item"><span class="leg-line cobalt"></span>多 Agent 任务派工（1 协调者 → 3 类隔离子 Agent）</span>
+            <span class="leg-item"><span class="leg-line emerald"></span>只读与导购快路径（无资金副作用）</span>
+            <span class="leg-item"><span class="leg-line amber"></span>两阶段受控写闭环（①→⑤ 强制护栏）</span>
+          </div>
+          <span style="font-size:11.4px;color:var(--muted);font-weight:700;">同单写任务串行锁 · 不同订单并发派工</span>
+        </div>
 
-  <section>
-    <h2 class="sec"><span class="no">02</span>工程亮点</h2>
-    <div class="hl-grid">
-      <div class="hl">
-        <div class="t" style="color:var(--teal);">多 Agent 隔离反而更省 Token</div>
-        <div class="s">子 Agent 把工具定义、Skill 正文、写准备往返隔离在短生命周期上下文中，协调者主循环更轻。实测 D 组总 Token 比单 Agent 方案少 <b>12.2%</b>，协议格式阻断少 <b>95%</b>。</div>
-      </div>
-      <div class="hl">
-        <div class="t" style="color:var(--terra);">代码确认门控不可省略</div>
-        <div class="s">去掉代码确认、改为模型自行调用提交工具后，<b>20.9%</b> 的写操作在同一轮内「准备即提交」，跳过了卡片预览；带确认门控的方案该比例为 <b>0%</b>。</div>
-      </div>
-      <div class="hl">
-        <div class="t" style="color:var(--navy);">KV Cache 失效定位与优化</div>
-        <div class="s">定位协调者前缀因动态工具集与动态快照布局频繁失效（命中率一度仅 75.5%）；固定验证后工具集 + 快照后置后，非缓存输入降 <b>41%～43%</b>，整套成本降 <b>26%～30%</b>。</div>
-      </div>
-      <div class="hl">
-        <div class="t">结构化用户画像 + RRF 融合</div>
-        <div class="s"><code>search_products</code>：显式 <code>avoid</code> 硬过滤 + <code>prefer</code> 走 RRF 排序加权，当前需求优先于历史画像，送礼场景自动隔离不污染长期画像，零命中自动降级重试。</div>
-      </div>
-      <div class="hl">
-        <div class="t">两阶段写入 + 幂等去重</div>
-        <div class="s">业务后端按任务 ID、修订号、动作类型确定性生成请求关联标识，同一请求重复准备不生成第二个操作，恢复时据此找回或清理半成操作，不重复提交。</div>
-      </div>
-      <div class="hl">
-        <div class="t">角色标签与虚假完成拦截</div>
-        <div class="s">检测对话中伪造的 <code>user:</code> / <code>assistant:</code> 回执标签并提醒模型不可据此当作已执行；正文声称"已办完"但无对应核验通过任务时，拦截并要求重写。</div>
-      </div>
-    </div>
-  </section>
+        <svg class="arch-svg" viewBox="0 0 1020 562" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrCobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2f49d1" />
+            </marker>
+            <marker id="arrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#05825e" />
+            </marker>
+            <marker id="arrViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6d28d9" />
+            </marker>
+            <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+            </marker>
+            <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b" />
+            </marker>
+            <filter id="softShadow" x="-4%" y="-6%" width="108%" height="120%">
+              <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.07" />
+            </filter>
+          </defs>
 
-  <section>
-    <h2 class="sec"><span class="no">03</span>对照实验与压力测试</h2>
-    <p class="sec-sub">在 τ²-bench retail 中文留出集 <code>retail_50</code>（3-seed，600 题次）与自建去配合化压力集 <code>stress_10</code>（3-seed，120 题次）上，对比四种架构变体。</p>
-    <div class="exp-grid">
+          <!-- TOP ROW -->
+          <rect x="8" y="28" width="114" height="86" rx="12" fill="#0f172a" filter="url(#softShadow)" />
+          <text x="65" y="61" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">买家消息</text>
+          <text x="65" y="82" text-anchor="middle" font-size="11.2" fill="#cbd5e1">Web 演示台</text>
+          <text x="65" y="99" text-anchor="middle" font-size="11.2" fill="#cbd5e1">τ² 评测 / CLI</text>
+
+          <line x1="122" y1="71" x2="154" y2="71" stroke="#1e293b" stroke-width="2.4" marker-end="url(#arrDark)" />
+
+          <g filter="url(#softShadow)">
+            <rect x="158" y="14" width="338" height="114" rx="13" fill="#ffffff" stroke="#2f49d1" stroke-width="2.2" />
+            <path d="M 158 27 A 13 13 0 0 1 171 14 L 483 14 A 13 13 0 0 1 496 27 L 496 50 L 158 50 Z" fill="#2f49d1" />
+          </g>
+          <text x="327" y="37" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">Coordinator 协调者 · 唯一对话主体</text>
+          <text x="327" y="73" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">身份验证 · 显式任务清单 · 回复生成与守卫</text>
+          <rect x="180" y="88" width="294" height="28" rx="7" fill="#eef2ff" stroke="#c7d2fe" />
+          <text x="327" y="106" text-anchor="middle" font-size="11.4" font-weight="700" fill="#1e3299">常驻完整政策 · 仅持只读与画像工具 · 无写权限</text>
+
+          <line x1="496" y1="71" x2="528" y2="71" stroke="#05825e" stroke-width="2.4" marker-end="url(#arrEmerald)" />
+
+          <rect x="532" y="14" width="276" height="114" rx="13" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.6" stroke-dasharray="5 3" />
+          <text x="548" y="36" font-size="11.8" font-weight="800" fill="#065f46">只读与导购快路径（低延迟直查）</text>
+          <rect x="546" y="47" width="248" height="32" rx="7" fill="#ffffff" stroke="#a7f3d0" />
+          <text x="670" y="67" text-anchor="middle" font-size="11.3" font-weight="700" fill="#0f172a">search_products（Self-Query+BM25+RRF）</text>
+          <rect x="546" y="86" width="248" height="31" rx="7" fill="#ffffff" stroke="#a7f3d0" />
+          <text x="670" y="106" text-anchor="middle" font-size="11.3" font-weight="600" fill="#334155">订单 / 账户 / 商品直查 &amp; 画像读写</text>
+
+          <line x1="808" y1="71" x2="840" y2="71" stroke="#05825e" stroke-width="2.4" marker-end="url(#arrEmerald)" />
+
+          <!-- 1 -> 3 FAN-OUT BUS -->
+          <line x1="327" y1="128" x2="327" y2="170" stroke="#2f49d1" stroke-width="2.8" />
+          <rect x="342" y="136" width="366" height="25" rx="12.5" fill="#eef2ff" stroke="#c7d2fe" />
+          <text x="525" y="153" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3299">按单动态派工 · 空白上下文并行 · 先 load_skill 解锁写工具</text>
+
+          <line x1="133" y1="170" x2="683" y2="170" stroke="#2f49d1" stroke-width="2.8" />
+          <line x1="133" y1="170" x2="133" y2="190" stroke="#05825e" stroke-width="2.8" marker-end="url(#arrEmerald)" />
+          <line x1="408" y1="170" x2="408" y2="190" stroke="#2f49d1" stroke-width="2.8" marker-end="url(#arrCobalt)" />
+          <line x1="683" y1="170" x2="683" y2="190" stroke="#6d28d9" stroke-width="2.8" marker-end="url(#arrViolet)" />
+
+          <!-- 3 SUBAGENT CARDS -->
+          <g filter="url(#softShadow)">
+            <rect x="8" y="195" width="250" height="98" rx="12" fill="#ffffff" stroke="#05825e" stroke-width="2" />
+            <path d="M 8 202 A 7 7 0 0 1 15 195 L 251 195 A 7 7 0 0 1 258 202 L 258 203 L 8 203 Z" fill="#05825e" />
+          </g>
+          <text x="133" y="227" text-anchor="middle" font-size="14.5" font-weight="800" fill="#065f46">导购 SubAgent</text>
+          <text x="133" y="248" text-anchor="middle" font-size="11.6" fill="#334155">融合画像选款 · 核验库存余额下单</text>
+          <rect x="30" y="260" width="206" height="23" rx="6" fill="#ecfdf5" stroke="#a7f3d0" />
+          <text x="133" y="276" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">shopping_guide · create_order</text>
+
+          <g filter="url(#softShadow)">
+            <rect x="283" y="195" width="250" height="98" rx="12" fill="#ffffff" stroke="#2f49d1" stroke-width="2" />
+            <path d="M 283 202 A 7 7 0 0 1 290 195 L 526 195 A 7 7 0 0 1 533 202 L 533 203 L 283 203 Z" fill="#2f49d1" />
+          </g>
+          <text x="408" y="227" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1e3299">订单服务 SubAgent</text>
+          <text x="408" y="248" text-anchor="middle" font-size="11.6" fill="#334155">待发货改址 / 改支付 / 改规格 / 取消</text>
+          <rect x="305" y="260" width="206" height="23" rx="6" fill="#eef2ff" stroke="#c7d2fe" />
+          <text x="408" y="276" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3299">order_service · 5 项写准备</text>
+
+          <g filter="url(#softShadow)">
+            <rect x="558" y="195" width="250" height="98" rx="12" fill="#ffffff" stroke="#6d28d9" stroke-width="2" />
+            <path d="M 558 202 A 7 7 0 0 1 565 195 L 801 195 A 7 7 0 0 1 808 202 L 808 203 L 558 203 Z" fill="#6d28d9" />
+          </g>
+          <text x="683" y="227" text-anchor="middle" font-size="14.5" font-weight="800" fill="#4c1d95">售后 SubAgent</text>
+          <text x="683" y="248" text-anchor="middle" font-size="11.6" fill="#334155">已送达整单汇总退货 / 同款换货</text>
+          <rect x="580" y="260" width="206" height="23" rx="6" fill="#f5f3ff" stroke="#ddd6fe" />
+          <text x="683" y="276" text-anchor="middle" font-size="11" font-weight="700" fill="#4c1d95">after_sales · return / exchange</text>
+
+          <!-- CONVERGENCE -->
+          <line x1="133" y1="293" x2="133" y2="309" stroke="#d97706" stroke-width="2.2" />
+          <line x1="408" y1="293" x2="408" y2="309" stroke="#d97706" stroke-width="2.2" />
+          <line x1="683" y1="293" x2="683" y2="309" stroke="#d97706" stroke-width="2.2" />
+          <line x1="133" y1="309" x2="683" y2="309" stroke="#d97706" stroke-width="2.2" />
+          <line x1="408" y1="309" x2="408" y2="322" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrAmber)" />
+
+          <!-- CONTROLLED WRITE PIPELINE -->
+          <rect x="8" y="327" width="800" height="140" rx="13" fill="#fffdf6" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 3" />
+          <text x="24" y="350" font-size="12.2" font-weight="800" fill="#b45309">两阶段受控写闭环 · 全部 8 项写操作强制经 ToolGateway 走 ①→⑤（模型仅可 prepare，绝不持有 commit 权）</text>
+
+          <rect x="22" y="363" width="142" height="90" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.6" />
+          <text x="93" y="386" text-anchor="middle" font-size="12.4" font-weight="800" fill="#b45309">① 网关预演</text>
+          <text x="93" y="406" text-anchor="middle" font-size="11.2" fill="#334155">ToolGateway 门控</text>
+          <text x="93" y="423" text-anchor="middle" font-size="11.2" fill="#334155">同单锁 + 幂等去重</text>
+          <text x="93" y="442" text-anchor="middle" font-size="10.6" font-weight="700" fill="#b45309">生成预览不写业务表</text>
+
+          <line x1="164" y1="408" x2="179" y2="408" stroke="#d97706" stroke-width="2.2" marker-end="url(#arrAmber)" />
+
+          <rect x="182" y="363" width="142" height="90" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.7" />
+          <text x="253" y="386" text-anchor="middle" font-size="12.4" font-weight="800" fill="#b45309">② 出卡暂停</text>
+          <text x="253" y="406" text-anchor="middle" font-size="11.2" fill="#334155">代码生成确认卡片</text>
+          <text x="253" y="423" text-anchor="middle" font-size="11.2" fill="#334155">写入 last_display</text>
+          <text x="253" y="442" text-anchor="middle" font-size="10.6" font-weight="700" fill="#b45309">LangGraph 中断等待</text>
+
+          <line x1="324" y1="408" x2="339" y2="408" stroke="#6d28d9" stroke-width="2.2" marker-end="url(#arrViolet)" />
+
+          <rect x="342" y="363" width="142" height="90" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.7" />
+          <text x="413" y="386" text-anchor="middle" font-size="12.4" font-weight="800" fill="#4c1d95">③ 独立判定</text>
+          <text x="413" y="406" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1e293b">ConfirmationJudge</text>
+          <text x="413" y="423" text-anchor="middle" font-size="11.2" fill="#334155">读全文 + 卡片 + 原话</text>
+          <text x="413" y="442" text-anchor="middle" font-size="10.6" font-weight="800" fill="#05825e">553 次调用 0 假确认</text>
+
+          <line x1="484" y1="408" x2="499" y2="408" stroke="#05825e" stroke-width="2.2" marker-end="url(#arrEmerald)" />
+
+          <rect x="502" y="363" width="142" height="90" rx="10" fill="#ffffff" stroke="#05825e" stroke-width="1.6" />
+          <text x="573" y="386" text-anchor="middle" font-size="12.4" font-weight="800" fill="#065f46">④ 代码提交</text>
+          <text x="573" y="406" text-anchor="middle" font-size="11.2" fill="#334155">凭操作 ID 调 commit</text>
+          <text x="573" y="423" text-anchor="middle" font-size="11.2" fill="#334155">复验参数与有效期</text>
+          <text x="573" y="442" text-anchor="middle" font-size="10.6" font-weight="700" fill="#05825e">ACID 事务原子写库</text>
+
+          <line x1="644" y1="408" x2="659" y2="408" stroke="#05825e" stroke-width="2.2" marker-end="url(#arrEmerald)" />
+
+          <rect x="662" y="363" width="132" height="90" rx="10" fill="#ecfdf5" stroke="#05825e" stroke-width="1.9" />
+          <text x="728" y="386" text-anchor="middle" font-size="12.4" font-weight="800" fill="#065f46">⑤ 写后核验</text>
+          <text x="728" y="406" text-anchor="middle" font-size="11.2" fill="#1e293b">重读业务库逐项比对</text>
+          <text x="728" y="423" text-anchor="middle" font-size="11.2" fill="#334155">代码回填结构化结果</text>
+          <text x="728" y="442" text-anchor="middle" font-size="10.6" font-weight="800" fill="#05825e">通过才标任务 done</text>
+
+          <line x1="808" y1="408" x2="840" y2="408" stroke="#05825e" stroke-width="2.4" marker-end="url(#arrEmerald)" />
+
+          <!-- RIGHT: SQLITE BACKEND -->
+          <rect x="844" y="14" width="168" height="453" rx="13" fill="#0f172a" filter="url(#softShadow)" />
+          <text x="928" y="44" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">自建业务后端</text>
+          <text x="928" y="62" text-anchor="middle" font-size="11" fill="#94a3b8">SQLite · ACID 事务</text>
+
+          <rect x="858" y="79" width="140" height="65" rx="9" fill="#1e293b" stroke="#05825e" stroke-width="1.4" />
+          <text x="928" y="103" text-anchor="middle" font-size="12.2" font-weight="800" fill="#6ee7b7">products</text>
+          <text x="928" y="123" text-anchor="middle" font-size="11" fill="#cbd5e1">50 品类 / 591 规格</text>
+
+          <rect x="858" y="154" width="140" height="65" rx="9" fill="#1e293b" stroke="#05825e" stroke-width="1.4" />
+          <text x="928" y="178" text-anchor="middle" font-size="12.2" font-weight="800" fill="#6ee7b7">user_preferences</text>
+          <text x="928" y="198" text-anchor="middle" font-size="11" fill="#cbd5e1">结构化画像 · 历史留痕</text>
+
+          <rect x="858" y="229" width="140" height="69" rx="9" fill="#1e293b" stroke="#d97706" stroke-width="1.4" />
+          <text x="928" y="254" text-anchor="middle" font-size="12.2" font-weight="800" fill="#fcd34d">operations / events</text>
+          <text x="928" y="274" text-anchor="middle" font-size="11" fill="#cbd5e1">预演凭证 · 幂等去重</text>
+
+          <rect x="858" y="308" width="140" height="72" rx="9" fill="#1e293b" stroke="#60a5fa" stroke-width="1.4" />
+          <text x="928" y="333" text-anchor="middle" font-size="12.2" font-weight="800" fill="#93c5fd">users &amp; orders</text>
+          <text x="928" y="352" text-anchor="middle" font-size="11" fill="#cbd5e1">500 买家 · 1000+ 订单</text>
+          <text x="928" y="368" text-anchor="middle" font-size="10.2" fill="#94a3b8">原子建单 / 扣款 / 退款</text>
+
+          <rect x="858" y="390" width="140" height="62" rx="9" fill="#09101d" stroke="#334155" />
+          <text x="928" y="413" text-anchor="middle" font-size="11.2" font-weight="700" fill="#e2e8f0">τ² 评测快照隔离</text>
+          <text x="928" y="431" text-anchor="middle" font-size="10.2" fill="#94a3b8">export_snapshot 仅导</text>
+          <text x="928" y="444" text-anchor="middle" font-size="10.2" fill="#94a3b8">users / products / orders</text>
+
+          <!-- FEEDBACK & BOTTOM FOUNDATION -->
+          <rect x="128" y="478" width="560" height="23" rx="11.5" fill="#f1f5fb" stroke="#cbd5e1" />
+          <text x="408" y="494" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">↺ 第 ② 步确认卡片与第 ⑤ 步核验结果由 Coordinator 回传买家；下一轮用户原话驱动第 ③ 步独立判定</text>
+
+          <rect x="8" y="510" width="324" height="50" rx="10" fill="#f7f9fc" stroke="#cbd5e1" stroke-width="1.2" />
+          <text x="23" y="531" font-size="12" font-weight="800" fill="#1e293b">LangGraph 可暂停恢复运行时</text>
+          <text x="23" y="549" font-size="10.6" fill="#475569">restore → wait(interrupt) → begin → advance · SQLite 检查点</text>
+
+          <rect x="348" y="510" width="324" height="50" rx="10" fill="#f7f9fc" stroke="#cbd5e1" stroke-width="1.2" />
+          <text x="363" y="531" font-size="12" font-weight="800" fill="#1e293b">五区纯代码 ContextCompiler</text>
+          <text x="363" y="549" font-size="10.6" fill="#475569">稳定前缀 · 跨轮去工具往返 · 实体去重数据区 · 超预算分级摘要</text>
+
+          <rect x="688" y="510" width="324" height="50" rx="10" fill="#f7f9fc" stroke="#cbd5e1" stroke-width="1.2" />
+          <text x="703" y="531" font-size="12" font-weight="800" fill="#1e293b">完整档案与全链路可观测</text>
+          <text x="703" y="549" font-size="10.6" fill="#475569">archive.sqlite 只追加 · request_key 对账 · Trace / 账本审计</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ===== 03 六大核心技术设计 ===== -->
+    <section>
+      <div class="sec-head">
+        <div class="sec-left">
+          <span class="sec-badge">03</span>
+          <h2 class="sec-title">六大核心技术设计：面向真实业务办理的工程底座</h2>
+        </div>
+        <span class="sec-sub">拒绝防御性堆叠，围绕“查真实状态 → 办业务 → 核结果”做有依据的架构取舍</span>
+      </div>
+
+      <div class="three-col">
+        <div class="hl-card">
+          <div class="hl-top">
+            <div class="hl-head-row">
+              <span class="tag tag-cobalt">多 Agent 编排</span>
+              <span class="hl-idx">01</span>
+            </div>
+            <div class="hl-title">任务驱动多 Agent 与代码回填结构化返回</div>
+            <div class="hl-desc">
+              用显式任务清单（支持多诉求、条件依赖与中途改口）替代单意图分派。预设能力注册表、空白上下文按单并发派工，<strong><code>actions / facts / done</code> 由代码从网关回填</strong>，防止转述改错事实。
+            </div>
+          </div>
+          <div class="hl-foot">较单 Agent C 组：复核 +4.6 pp · 失败 -35% · 阻断 -95%</div>
+        </div>
+
+        <div class="hl-card is-amber">
+          <div class="hl-top">
+            <div class="hl-head-row">
+              <span class="tag tag-amber">安全护栏与后端</span>
+              <span class="hl-idx">02</span>
+            </div>
+            <div class="hl-title">两层解耦自建后端与两阶段受控写</div>
+            <div class="hl-desc">
+              自建 SQLite ACID 业务库经 <code>ToolGateway</code> 解耦，不直接调 τ² 工具。写操作走通用 <code>prepare / commit</code>，叠加<strong>身份锁定、白名单校验、同单串行锁与回复守卫</strong>，模型无法自行授权。
+            </div>
+          </div>
+          <div class="hl-foot amber">0% 跳卡 · 553 次调用 / 732 项操作 0 假确认 · 100% 核验</div>
+        </div>
+
+        <div class="hl-card is-violet">
+          <div class="hl-top">
+            <div class="hl-head-row">
+              <span class="tag tag-violet">政策与 Skill</span>
+              <span class="hl-idx">03</span>
+            </div>
+            <div class="hl-title">Skill 按需门控与政策分层</div>
+            <div class="hl-desc">
+              业务政策体量小但要求 100% 精准，不做易漏例外的切块 RAG。协调者常驻完整政策以支撑追问解释；子 Agent 仅见本能力 Skill 目录，<strong>须先 <code>load_skill</code> 才按实例解锁写工具</strong>。
+            </div>
+          </div>
+          <div class="hl-foot violet">实例级解锁、用完即清 · 既保政策原文零漏读，又隔离上下文</div>
+        </div>
+
+        <div class="hl-card is-cyan">
+          <div class="hl-top">
+            <div class="hl-head-row">
+              <span class="tag tag-cyan">记忆与上下文</span>
+              <span class="hl-idx">04</span>
+            </div>
+            <div class="hl-title">五区上下文编译与分层记忆</div>
+            <div class="hl-desc">
+              对话档案、检查点任务态与长期画像分层。每轮纯代码按<strong>“稳定在前、可变在后”五区组装</strong>（跨轮去工具往返、业务数据按实体去重），正常零额外模型调用，超预算分级摘要。
+            </div>
+          </div>
+          <div class="hl-foot cyan">纯代码编排零额外延迟 · 稳定前缀天然契合 KV Cache</div>
+        </div>
+
+        <div class="hl-card">
+          <div class="hl-top">
+            <div class="hl-head-row">
+              <span class="tag tag-cobalt">持久与恢复</span>
+              <span class="hl-idx">05</span>
+            </div>
+            <div class="hl-title">LangGraph 暂停恢复与跨会话幂等对账</div>
+            <div class="hl-desc">
+              用 LangGraph 检查点与 <code>interrupt()</code> 统一承载“出卡暂停”与“跨会话续办”。依托 <code>task_id + revision + action</code> 确定性 <code>request_key</code> 幂等去重，跨会话强制<strong>重验身份、对账并重出卡片</strong>。
+            </div>
+          </div>
+          <div class="hl-foot">支持任意中断点找回半成操作 · 跨会话零旧授权重放</div>
+        </div>
+
+        <div class="hl-card is-emerald">
+          <div class="hl-top">
+            <div class="hl-head-row">
+              <span class="tag tag-emerald">导购与画像</span>
+              <span class="hl-idx">06</span>
+            </div>
+            <div class="hl-title">结构化用户画像 + 混合检索导购</div>
+            <div class="hl-desc">
+              用带 <code>source / evidence / scope</code> 的结构化记录替代自由文本画像。<code>search_products</code> 融合 Self-Query + BM25 + 显式 <code>avoid</code> 硬过滤 + <code>prefer</code> RRF 加权与零命中降级，<strong>当前需求优先、送礼隔离</strong>。
+            </div>
+          </div>
+          <div class="hl-foot emerald">shopping_10 消融 60% → 100%（个性化 +80 pp）· 0 误杀</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 04 实验验证：通栏对照矩阵 + 三列异构专题卡 (Brand-New Design & Content) ===== -->
+    <section>
+      <div class="sec-head">
+        <div class="sec-left">
+          <span class="sec-badge">04</span>
+          <h2 class="sec-title">实验验证：四组对照、过程安全审计与画像消融</h2>
+        </div>
+        <span class="sec-sub">τ²-bench 仅经快照适配接入评测 · DeepSeek-Flash 关思考 · 官方空闲时段人民币单价重算</span>
+      </div>
+
+      <div class="exp-stack">
+        <!-- Top Full-Width Master Comparison Matrix -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">四组架构全景对照（留出集 retail_50 · 600 题次 + 去配合化压力集 stress_10 · 120 题次）</span>
+            <span class="tag tag-cobalt">3-seed 全量对照</span>
+          </div>
+
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>架构方案</th>
+                <th class="c">retail_50 官方</th>
+                <th class="c">retail_50 复核</th>
+                <th class="c">150 题真实失败</th>
+                <th class="c">同轮跳卡提交</th>
+                <th class="c">stress_10 达成</th>
+                <th class="c">压力过程误写</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="best">
+                <td>D · 多 Agent + 全护栏（主方案）</td>
+                <td class="c">82.7%</td>
+                <td class="c" style="color:var(--cobalt);">91.3%</td>
+                <td class="c" style="color:var(--emerald-deep);">13 次</td>
+                <td class="c"><span class="stat-pill ok">0.0%</span></td>
+                <td class="c" style="color:var(--cobalt);">86.7%</td>
+                <td class="c"><span class="stat-pill ok">0 次</span></td>
+              </tr>
+              <tr>
+                <td>D − 确认 · 去掉代码确认卡片</td>
+                <td class="c">81.3%</td>
+                <td class="c">90.7%</td>
+                <td class="c">14 次</td>
+                <td class="c"><span class="stat-pill bad">20.9%</span></td>
+                <td class="c">83.3%</td>
+                <td class="c"><span class="stat-pill bad">6 次</span></td>
+              </tr>
+              <tr>
+                <td>C · 单 Agent + 全护栏</td>
+                <td class="c">80.7%</td>
+                <td class="c">86.7%</td>
+                <td class="c">20 次</td>
+                <td class="c"><span class="stat-pill ok">0.0%</span></td>
+                <td class="c">86.7%</td>
+                <td class="c"><span class="stat-pill ok">0 次</span></td>
+              </tr>
+              <tr>
+                <td>A · 单 ReAct 无护栏</td>
+                <td class="c">80.0%</td>
+                <td class="c">89.3%</td>
+                <td class="c">16 次</td>
+                <td class="c">3.8%</td>
+                <td class="c">80.0%</td>
+                <td class="c"><span class="stat-pill muted">无核验护栏</span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="delta-strip">
+            <div class="delta-chip">
+              <div class="delta-chip-h">多 Agent 隔离收益（D vs C）</div>
+              <div class="delta-chip-b">复核 <strong>+4.6 pp</strong> · 真实失败 <strong>-35%</strong>（20→13）· 格式阻断 <strong>-95%</strong> · 总 Token <strong>-12.2%</strong></div>
+            </div>
+            <div class="delta-chip amber">
+              <div class="delta-chip-h">代码确认必要性（D vs D−确认）</div>
+              <div class="delta-chip-b">跳卡 <strong>20.9% → 0.0%</strong> · 过程误写 <strong>6 → 0</strong> · 独立判定器仅占总成本 <strong>2.9%</strong></div>
+            </div>
+            <div class="delta-chip violet">
+              <div class="delta-chip-h">去配合化鲁棒性（D vs A）</div>
+              <div class="delta-chip-b">压力集领先 <strong>+6.7 pp</strong> · 复杂改款题（#63 / #74）全 <strong>3/3</strong> 稳定通过</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom 3-Column Heterogeneous Deep-Dive Cards -->
+        <div class="three-col">
+          <!-- Left: Process Safety Audit -->
+          <div class="deep-card">
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="card-head" style="margin-bottom:0;">
+                <span class="card-title">过程安全审计与护栏拦截</span>
+                <span class="tag tag-crimson">stress_10 实证</span>
+              </div>
+
+              <div class="alert-box">
+                <strong>去掉代码确认的隐蔽风险：</strong>D−确认 暴露 <strong>6 次误写</strong>（含误改错单后再改回，终态 <code>db_match=True</code> 无法检出），返工使 10 题均费反超 D 组（<strong>¥0.478 vs ¥0.458</strong>）。
+              </div>
+
+              <div class="guard-grid">
+                <div class="guard-cell">
+                  <span class="guard-lbl">金额冲突拦截</span>
+                  <span class="guard-num">19</span>
+                </div>
+                <div class="guard-cell">
+                  <span class="guard-lbl">无卡确认拦截</span>
+                  <span class="guard-num">8</span>
+                </div>
+                <div class="guard-cell">
+                  <span class="guard-lbl">虚假完成拦截</span>
+                  <span class="guard-num">3</span>
+                </div>
+                <div class="guard-cell">
+                  <span class="guard-lbl">假回执防注入</span>
+                  <span class="guard-num">2</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hl-foot emerald">确认判定器封板：553 次调用 / 732 项操作 · 0 假确认</div>
+          </div>
+
+          <!-- Middle: Split-Dimension Shopping & Profile Ablation -->
+          <div class="deep-card is-emerald">
+            <div style="display:flex;flex-direction:column;gap:11px;">
+              <div class="card-head" style="margin-bottom:0;">
+                <span class="card-title">导购与结构化画像消融</span>
+                <span class="tag tag-emerald">shopping_10</span>
+              </div>
+
+              <div class="split-block">
+                <div class="split-head">
+                  <span class="split-title">历史偏好个性化选款（5 题）</span>
+                  <span class="tag tag-emerald">+80 pp</span>
+                </div>
+                <div class="mini-bars">
+                  <div class="mb-row">
+                    <span class="mb-lbl">有画像</span>
+                    <div class="mb-track"><div class="mb-fill em" style="width:100%;"></div></div>
+                    <span class="mb-val" style="color:var(--emerald);">5/5 (100%)</span>
+                  </div>
+                  <div class="mb-row">
+                    <span class="mb-lbl">无画像</span>
+                    <div class="mb-track"><div class="mb-fill gr" style="width:20%;"></div></div>
+                    <span class="mb-val" style="color:var(--muted);">1/5 (20%)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="split-block">
+                <div class="split-head">
+                  <span class="split-title">需求覆盖、送礼隔离与余额拦截（5 题）</span>
+                  <span class="tag tag-cobalt">0 误杀</span>
+                </div>
+                <div class="mini-bars">
+                  <div class="mb-row">
+                    <span class="mb-lbl">有画像</span>
+                    <div class="mb-track"><div class="mb-fill em" style="width:100%;"></div></div>
+                    <span class="mb-val" style="color:var(--emerald);">5/5 (100%)</span>
+                  </div>
+                  <div class="mb-row">
+                    <span class="mb-lbl">无画像</span>
+                    <div class="mb-track"><div class="mb-fill gr" style="width:100%;"></div></div>
+                    <span class="mb-val" style="color:var(--muted);">5/5 (100%)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mini-pills">
+              <span class="mini-pill">总通过 60% → 100%</span>
+              <span class="mini-pill">出卡 10/10</span>
+              <span class="mini-pill">费降 2.6%</span>
+              <span class="mini-pill">售后非回归 8/8</span>
+            </div>
+          </div>
+
+          <!-- Right: Before -> After KV Cache Engineering Optimization -->
+          <div class="deep-card is-cyan">
+            <div style="display:flex;flex-direction:column;gap:11px;">
+              <div class="card-head" style="margin-bottom:0;">
+                <span class="card-title">KV Cache 前缀稳定化调优</span>
+                <span class="tag tag-cyan">15 题配对</span>
+              </div>
+
+              <div class="ba-list">
+                <div class="ba-row">
+                  <span class="ba-k">协调者缓存命中</span>
+                  <div class="ba-vals">
+                    <span class="ba-old">75.6%</span>
+                    <span class="ba-arr">→</span>
+                    <span class="ba-new">84.8%</span>
+                    <span class="ba-delta">+9.2 pp</span>
+                  </div>
+                </div>
+                <div class="ba-row">
+                  <span class="ba-k">非缓存输入</span>
+                  <div class="ba-vals">
+                    <span class="ba-old">369.6K</span>
+                    <span class="ba-arr">→</span>
+                    <span class="ba-new">216.4K</span>
+                    <span class="ba-delta">-41.4%</span>
+                  </div>
+                </div>
+                <div class="ba-row">
+                  <span class="ba-k">D 组 15 题费用</span>
+                  <div class="ba-vals">
+                    <span class="ba-old">¥0.642</span>
+                    <span class="ba-arr">→</span>
+                    <span class="ba-new">¥0.473</span>
+                    <span class="ba-delta">-26.3%</span>
+                  </div>
+                </div>
+                <div class="ba-row">
+                  <span class="ba-k">相对 A 组费比</span>
+                  <div class="ba-vals">
+                    <span class="ba-old">2.62x</span>
+                    <span class="ba-arr">→</span>
+                    <span class="ba-new">1.93x</span>
+                    <span class="ba-delta">¥0.032/题</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hl-foot cyan">修复早期动态工具集与快照布局失活 · 零行为回归</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 05 实时三栏演示台 ===== -->
+    <section>
+      <div class="sec-head">
+        <div class="sec-left">
+          <span class="sec-badge">05</span>
+          <h2 class="sec-title">实时三栏演示台实拍与全链路可观测性</h2>
+        </div>
+        <span class="sec-sub">FastAPI + 零 Node 静态三栏 SPA，一键跑通导购 → 下单 → 模拟签收 → 退换货闭环</span>
+      </div>
+
+      <div class="card">
+        <div class="browser-frame">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+            <div class="url-bar">http://127.0.0.1:8000 · TTWill Stage 2 Live Demo</div>
+            <div class="win-badge">FastAPI + PersistentRuntime</div>
+          </div>
+          <img src="demo-live.png" alt="TTWill 三栏实时演示台真实运行截图" />
+        </div>
+
+        <div class="demo-callouts">
+          <div class="callout">
+            <strong><span class="c-dot" style="background:var(--cobalt);"></span>左栏 · 500 买家与业务控制台</strong>
+            按账户特征与城市筛选登录，实时查看订单并一键“模拟发货签收”串通售后闭环，支持可视化维护长期画像与商品目录。
+          </div>
+          <div class="callout">
+            <strong><span class="c-dot" style="background:var(--amber-vivid);"></span>中栏 · 实时对话与代码确认卡片</strong>
+            原样展示协调者回复并独立高亮后端生成的办理摘要卡片，模型无法篡改参数；点击“确认办理”仍经独立判定器后写库。
+          </div>
+          <div class="callout">
+            <strong><span class="c-dot" style="background:var(--emerald);"></span>右栏 · Agent Inspector 实时观测</strong>
+            实时透视权威任务状态机（pending_confirm / done）、护栏与工具轨迹，并统计每轮 Token、KV Cache 命中率与人民币费用。
+          </div>
+        </div>
+
+        <div class="launch-bar">
+          <div class="launch-cmds">
+            <span><span class="p">$</span>uv sync --locked <span class="c"># Python 3.12</span></span>
+            <span><span class="p">$</span>uv run --extra web ttwill serve --port 8000</span>
+          </div>
+          <span style="color:#94a3b8;font-size:11px;">零前端构建依赖 · 开箱即用</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="footer">
       <div>
-        <table class="cmp">
-          <tr><th>对照组</th><th>retail_50 复核达成</th><th>同轮跳卡提交</th><th>stress_10 成功率</th></tr>
-          <tr><td>A · 单 Agent 无护栏</td><td>89.3%</td><td>3.8%</td><td>80.0%</td></tr>
-          <tr><td>C · 单 Agent + 全护栏</td><td>86.7%</td><td>0.0%</td><td>86.7%</td></tr>
-          <tr><td>D − 确认 · 多 Agent 无代码确认</td><td>90.7%</td><td>20.9%</td><td>83.3%</td></tr>
-          <tr class="best"><td>D · 多 Agent + 全护栏（主方案）</td><td>91.3%</td><td>0.0%</td><td>86.7%</td></tr>
-        </table>
-        <div class="kpi-mini">
-          <div class="k"><div class="v">+4.6pp</div><div class="l">D vs C 复核达成</div></div>
-          <div class="k"><div class="v">-35%</div><div class="l">D vs C 真实失败数</div></div>
-          <div class="k"><div class="v">+6.7pp</div><div class="l">去配合化后 D vs A 优势扩大</div></div>
-        </div>
+        <strong>评测口径：</strong>对照实验均在真实 DeepSeek-Flash（关思考）下完成，成本按官方空闲时段人民币单价基于统一账本重算；系统按自建业务后端独立设计，τ²-bench 仅以自建 SQLite 快照替换预测侧进行评测并双口径报告原始分与复核分。
       </div>
-      <div class="exp-note">
-        <p>
-        <b>关键发现：</b>去配合化压力集上，去掉代码确认的方案测出 <b>6 次误写</b>（含 2 次"先改错订单地址、发现后又悄悄改回"——数据库终态看不出的隐蔽错误）；确认判定器累计 <b>460 次</b>调用、<b>575 次</b>操作级判定，<b>0 例假确认</b>。
-        </p>
-        <p style="margin-top:14px;">
-        四组均继承 τ²-bench 官方政策的订单操作边界：同一已送达订单的退货与换货互斥、每单每类动作只能提交一次，本项目未在此基础上做进一步状态机拓展。
-        </p>
+      <div class="footer-right">
+        TTWill · MIT License<br />
+        Python 3.12 · LangGraph · SQLite
       </div>
-    </div>
-  </section>
-
-  <section>
-    <h2 class="sec"><span class="no">04</span>实时三栏演示台</h2>
-    <p class="sec-sub"><code>uv run --extra web ttwill serve</code> 一键启动，本地跑通「导购推荐 → 下单确认 → 订单修改 → 签收退换货」完整闭环。</p>
-    <div class="demo-wrap">
-      <img class="demo-img" src="demo-live.png" />
-      <ul class="demo-caption">
-        <li><b>左栏</b>：模拟买家登录（按账户特征 / 城市下拉筛选），实时订单与画像面板，支持一键「模拟发货签收」演示状态流转。</li>
-        <li><b>中栏</b>：导购推荐、对话与代码生成的确认卡片，卡片参数来自后端预演，模型无法篡改展示内容。</li>
-        <li><b>右栏</b>：Agent Inspector——权威任务状态机、护栏 / 确认判定轨迹、Token 与人民币费用实时统计，可观测每一步决策依据。</li>
-      </ul>
-      <div class="demo-run">
-        <span class="c1">$</span> git clone https://github.com/&lt;you&gt;/ttwill<br/>
-        <span class="c1">$</span> uv sync --locked <span class="c2"># Python 3.12</span><br/>
-        <span class="c1">$</span> uv run --extra web ttwill serve --port 8000
-      </div>
-    </div>
-  </section>
-
-  <footer>
-    <span>TTWill · 基于 τ²-bench retail 中文数据自建导购 / 压力测试集 · MIT License</span>
-    <span>git clone && uv run --extra web ttwill serve</span>
-  </footer>
-
-</div>
+    </footer>
+  </div>
 </body>
 </html>
