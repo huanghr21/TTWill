@@ -2,9 +2,11 @@
 
 **From intent to completion.** · *Talk → Task → Will*
 
-**English** · [简体中文（详细文档）](README.zh-CN.md)
+**English** · [简体中文（详细文档）](README.zh-CN.md) · [🎬 Live Demo Walkthrough](docs/demo.md)
 
 TTWill is a buyer-side, multi-category e-commerce customer service multi-agent system covering the full lifecycle of **shopping guidance → checkout → order service → after-sales (returns & exchanges)**. Moving beyond passive Q&A, TTWill queries real business state, executes state-changing operations under code-enforced guardrails, and verifies post-write outcomes against a self-contained SQLite ACID backend.
+
+> 🎬 **Live Demo**: Open [**`docs/demo.md`**](docs/demo.md) to watch a real end-to-end session directly on GitHub (pending-order modification, after-sales return, shopping search, balance guardrail, and live Agent Inspector).
 
 ## ✨ Highlights
 

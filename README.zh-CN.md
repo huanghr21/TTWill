@@ -1,6 +1,6 @@
 # TTWill
 
-[English](README.md) · **简体中文（详细文档）**
+[English](README.md) · **简体中文（详细文档）** · [🎬 实时演示录屏](docs/demo.md)
 
 面向买家的多品类电商客服 Agent：理解意愿，完成所托。
 
