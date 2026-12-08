@@ -1,0 +1,29 @@
+digraph runtime {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.45, ranksep=0.42,
+         fontname="Noto Sans CJK SC", charset="utf-8"];
+  node  [shape=box, style="rounded,filled", fillcolor="#E8F0FE", color="#1A73E8",
+         penwidth=1.5, fontcolor="#202124", fontname="Noto Sans CJK SC",
+         fontsize=13, margin="0.28,0.13"];
+  edge  [color="#5F6368", penwidth=1.4, arrowsize=0.75, fontcolor="#3C4043",
+         fontname="Noto Sans CJK SC", fontsize=10];
+
+  start [shape=circle, style=filled, fillcolor="#202124", color="#202124",
+         fontcolor="white", label="START", width=0.68, fixedsize=true, fontsize=10];
+
+  restore [label=<<b>restore</b><br/><font point-size="10">重新验证身份 → 对账后端操作<br/>清空上轮展示 / 旧授权，对齐消息轮次</font>>];
+
+  wait [fillcolor="#FCE8E6", color="#C5221F",
+        label=<<b>wait（暂停）</b><br/><font point-size="10">interrupt() 暂停，保存检查点<br/>send_message() 用 Command(resume=原话) 唤醒</font>>];
+
+  begin [label=<<b>begin</b><br/><font point-size="10">轮次 +1；快照上一条回复展示过的操作<br/>归档用户原话，建立本轮 TurnState</font>>];
+
+  advance [fillcolor="#FEF7E0", color="#F29900",
+           label=<<b>advance</b><br/><font point-size="10">编译上下文 → 执行一次协调决策<br/>模型 + 工具 + 代码护栏（见下图）</font>>];
+
+  start -> restore [label="open_session()\n新聊天 / 断点续办"];
+  restore -> wait;
+  wait -> begin [label="收到下一条用户原话"];
+  begin -> advance;
+  advance -> advance [label="本轮还没出最终回复\n（≤ max_rounds = 8）", constraint=false];
+  advance -> wait [label="产出最终回复，再次暂停", constraint=false, color="#C5221F", fontcolor="#C5221F"];
+}

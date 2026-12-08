@@ -1,6 +1,6 @@
 # 🎬 TTWill Live Demo Walkthrough
 
-[← Back to README](../README.md) · [简体中文详细文档](../README.zh-CN.md)
+[← Back to README](../README.md) · [简体中文主页](../README.zh-CN.md) · [开发与评测手册](DEV_GUIDE.md)
 
 This recording captures a **real end-to-end multi-turn session** on `ttwill serve` (powered by DeepSeek-Flash with thinking disabled, zero mock responses), sped up across LLM waiting intervals while preserving every confirmation card and Inspector transition.
 

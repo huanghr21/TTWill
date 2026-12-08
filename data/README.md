@@ -68,7 +68,7 @@ uv run --extra bench ttwill bench --dataset dev_64 --output runs/dev-reference-0
 
 快速集按“写操作类型 × 次数”分层，默认种子 `0`、数量 `20`，允许 15～20 题。清单生成后固定，日常修改按相同题目配对比较，较大改动运行全部 64 题。64 题实际不含支付方式修改，所以快速集覆盖其余 6 种写工具以及只读、多写任务；支付修改另有无模型测试。快速集仍属于开发集，不代替 `retail_50` 或困难评测集。
 
-模型批次使用 `ttwill evaluate-batch --dataset dev_quick --user-tier flash --judge-tier flash --output runs/dev-quick-001`，完整参数与报告口径见 [项目 README](../README.md#开发任务与批量评测)。每题一次、各用独立状态，不自动补跑；来源摘要和题单随批次写入 `plan.json`，完成率与已完成样本成功率分开报告。
+模型批次使用 `ttwill evaluate-batch --dataset dev_quick --user-tier flash --judge-tier flash --output runs/dev-quick-001`，完整参数与报告口径见 [开发与评测手册](../docs/DEV_GUIDE.md#开发任务与批量评测)。每题一次、各用独立状态，不自动补跑；来源摘要和题单随批次写入 `plan.json`，完成率与已完成样本成功率分开报告。
 
 ### F5 商品泛称核对（2026-11-20）
 
