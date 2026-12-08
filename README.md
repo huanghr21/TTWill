@@ -33,8 +33,10 @@ Evaluated on DeepSeek-Flash (thinking disabled) with 3-seed controlled runs on `
 - **Confirmation Safety & Guardrails**: **0 false confirmations** across **553** `ConfirmationJudge` calls (**732** operation-level judgments); `D − Confirm` exposed **20.9%** skip-card commits and **6** silent/rollback miswrites on `stress_10` (causing higher rework cost than D).
 - **Profile Ablation & KV Cache Optimization**: `shopping_10` structured-profile ablation reached **10/10 (100%) vs 6/10 (60%)** (**+80 pp** on preference-dependent tasks, **0** false blocks on overrides/gifting, **8/8** after-sales non-regression); prefix stabilization cut coordinator uncached input by **-41.4%** and total cost by **-26.3%** (down to ¥0.019–¥0.032/task at DeepSeek off-peak pricing).
 
+## 🗺️ Architecture & Project Overview
+
 <details>
-<summary><strong>🗺️ Expand Full Project Poster (End-to-End Flow, 1-to-3 Architecture, 6 Core Designs & Full Benchmarks)</strong></summary>
+<summary><strong>Click to expand the full project poster (End-to-End Flow, 1-to-3 Architecture, 6 Core Designs & Full Benchmarks)</strong></summary>
 <br />
 
 ![TTWill Project Overview](docs/assets/ttwill-poster.png)
