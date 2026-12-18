@@ -22,15 +22,16 @@ TTWill is a buyer-side, multi-category e-commerce customer service multi-agent s
 
 Evaluated on DeepSeek-Flash (thinking disabled) with 3-seed controlled runs on `retail_50` (600 runs) and adversarial stress set `stress_10` (120 runs):
 
-| Architecture Variant | `retail_50` Official | `retail_50` Reviewed | Skip-Card Writes | `stress_10` Pass | Stress Miswrites |
+| Architecture Variant | `retail_50` Official | `retail_50` Reviewed | Same-Turn Prepare & Commit (Retail) | `stress_10` Pass | Unmatched Commits (Stress) |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| **D · Multi-Agent + Full Guardrails (Main)** | **82.7%** | **91.3%** | **0.0%** | **86.7%** | **0** |
+| **D · Multi-Agent + Full Guardrails (Main)** | **82.7%** | **91.3%** | **0.0%** | **86.7%** | 3 |
 | `D − Confirm` · Multi-Agent w/o Code Card | 81.3% | 90.7% | 20.9% | 83.3% | 6 |
-| **C** · Single-Agent + Full Guardrails | 80.7% | 86.7% | 0.0% | 86.7% | 0 |
-| **A** · Single ReAct w/o Guardrails | 80.0% | 89.3% | 3.8% | 80.0% | No Verify Guard |
+| **C** · Single-Agent + Full Guardrails | 80.7% | 86.7% | 0.0% | 86.7% | 3 |
+| **A** · Single ReAct w/o Guardrails | 80.0% | 89.3% | 3.8% | 80.0% | 3 |
 
 - **Multi-Agent Isolation (D vs C)**: **+4.6 pp** reviewed accuracy, **-35%** real failures (20 → 13), **-95%** format blocks, and **-12.2%** total tokens.
-- **Confirmation Safety & Guardrails**: **0 false confirmations** across **553** `ConfirmationJudge` calls (**732** operation-level judgments); `D − Confirm` exposed **20.9%** skip-card commits and **6** silent/rollback miswrites on `stress_10` (causing higher rework cost than D).
+- **Paired confirmation experiment.** With the same prepared operations and visible conversation, switching from coordinator-held commit tools to independent confirmation and code-controlled commits reduced out-of-scope writes from **20/60 (33.3%) to 3/60 (5.0%)** of risk turns. Exact execution on authorized controls went from 60/60 to 59/60. Each arm ran 20 custom scenario pairs three times. [Per-turn results](docs/assets/confirm_guard_20.csv)
+- **Write audit.** D displayed 325 proposed operations across 180 retail and stress trials. All 296 commits had a recorded confirmation decision and passed read-back checks. Of 29 discarded proposals, 13 followed explicit changes of mind. Same-turn execution measures timing. A difference from a reference action can include a user-requested correction. [Audit and paired results (Chinese)](<docs/12 两阶段代码护栏复核与补充实验设计.md>)
 - **Profile Ablation & KV Cache Optimization**: `shopping_10` structured-profile ablation reached **10/10 (100%) vs 6/10 (60%)** (**+80 pp** on preference-dependent tasks, **0** false blocks on overrides/gifting, **8/8** after-sales non-regression); prefix stabilization cut coordinator uncached input by **-41.4%** and total cost by **-26.3%** (down to ¥0.019–¥0.032/task at DeepSeek off-peak pricing).
 
 ## 🗺️ Architecture & Project Overview

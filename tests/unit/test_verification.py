@@ -1,4 +1,4 @@
-"""通过真实 SQLite 写入、重读与篡改验证七种业务操作的写后核验。"""
+"""通过真实 SQLite 写入、重读与篡改验证八种业务操作的写后核验。"""
 
 import json
 from copy import deepcopy
@@ -295,3 +295,24 @@ def test_verification_trace_and_records_preserve_actual_read(
     assert query["parent_id"] == verification["span_id"]
     assert query["attrs"]["result"] == operation["result"]
     assert verification["attrs"]["result"] == expected_record
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("items", 0, "item_id"), "b"),
+        (("address", "address2"), "其他房号"),
+        (("payment_history", 0, "amount"), 1.0),
+    ],
+)
+def test_created_order_requires_matching_readback(
+    gateway: ToolGateway, context: CallContext, path: tuple, value: object
+) -> None:
+    """下单已提交时，实际商品、收货地址或扣款异常须导致核验失败。"""
+    args = {"item_ids": ["a"], "payment_method_id": "gift", **ADDRESS}
+    operation = commit_operation(gateway, context, "create_order", args)
+    order_id = operation["preview"]["order_id"]
+    change_entity(gateway.backend, {"order_id": order_id}, path, value)
+    result = gateway.verify_operation(context, operation["operation_id"])
+    assert not result["verified"]
+    assert path[0] in result["reason"]

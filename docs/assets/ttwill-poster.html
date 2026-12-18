@@ -598,17 +598,6 @@
       box-shadow: inset 4px 0 0 var(--cobalt);
     }
 
-    .stat-pill {
-      display: inline-block;
-      padding: 2.5px 10px;
-      border-radius: 99px;
-      font-size: 11.6px;
-      font-weight: 800;
-    }
-    .stat-pill.ok { background: var(--emerald-soft); color: var(--emerald-deep); border: 1px solid var(--emerald-line); }
-    .stat-pill.bad { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-line); }
-    .stat-pill.muted { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border); font-weight: 700; }
-
     .delta-strip {
       margin-top: 16px;
       display: grid;
@@ -639,143 +628,65 @@
     .delta-chip.amber .delta-chip-b strong { color: var(--amber); }
     .delta-chip.violet .delta-chip-b strong { color: var(--violet); }
 
-    /* Bottom 3 Heterogeneous Cards */
-    .deep-card {
-      background: var(--surface);
+    /* 三项专项实验共用同一列宽与对照方向。 */
+    .study {
+      --accent: var(--amber);
+      --tint: var(--amber-soft);
+      --keyline: var(--amber-line);
       border: 1px solid var(--border);
-      border-top: 3.5px solid var(--crimson);
+      border-top: 4px solid var(--accent);
       border-radius: 15px;
-      padding: 20px 20px 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
+      background: var(--surface);
+      padding: 18px 19px;
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.038);
+      font-variant-numeric: tabular-nums;
     }
-    .deep-card.is-emerald { border-top-color: var(--emerald); }
-    .deep-card.is-cyan { border-top-color: var(--cyan); }
-
-    .alert-box {
-      background: var(--crimson-soft);
-      border: 1px solid var(--crimson-line);
+    .study.profile {
+      --accent: var(--emerald);
+      --tint: var(--emerald-soft);
+      --keyline: var(--emerald-line);
+    }
+    .study.cache {
+      --accent: var(--cyan);
+      --tint: var(--cyan-soft);
+      --keyline: var(--cyan-line);
+    }
+    .study .card-head { margin-bottom: 13px; }
+    .study-result {
+      background: var(--tint);
+      border: 1px solid var(--keyline);
       border-radius: 10px;
       padding: 11px 13px;
-      font-size: 11.8px;
-      line-height: 1.58;
-      color: #881337;
     }
-    .alert-box strong { color: #9f1239; }
-
-    .guard-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-    }
-    .guard-cell {
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 11px;
+    .study-result h3 { font-size: 12px; color: var(--ink-2); font-weight: 700; }
+    .study-result p {
       display: flex;
       align-items: baseline;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .guard-num {
-      font-size: 18px;
-      font-weight: 900;
-      color: var(--ink);
-      font-variant-numeric: tabular-nums;
-    }
-    .guard-lbl {
-      font-size: 11px;
+      gap: 11px;
+      margin-top: 5px;
+      color: var(--ink-2);
+      font-size: 23px;
       font-weight: 700;
-      color: var(--muted);
+      line-height: 1.2;
     }
-
-    /* Card 2: Split-Dimension Profile Ablation */
-    .split-block {
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .study-result b { font-size: 28px; font-weight: 900; color: var(--accent); }
+    .study-result .arrow { font-size: 20px; color: var(--accent); }
+    .study-result small { margin-left: auto; font-size: 11px; color: var(--accent); }
+    .study table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 7px 0 10px;
+      font-size: 12.2px;
+      text-align: right;
+      white-space: nowrap;
     }
-    .split-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .split-title { font-size: 12.2px; font-weight: 800; color: var(--ink); }
-    .mini-bars { display: flex; flex-direction: column; gap: 6px; }
-    .mb-row {
-      display: grid;
-      grid-template-columns: 52px 1fr 64px;
-      align-items: center;
-      gap: 8px;
-      font-size: 11.2px;
-    }
-    .mb-lbl { font-weight: 700; color: var(--ink-2); }
-    .mb-track { height: 9px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
-    .mb-fill { height: 100%; border-radius: 99px; }
-    .mb-fill.em { background: linear-gradient(90deg, var(--emerald), #10b981); }
-    .mb-fill.gr { background: #94a3b8; }
-    .mb-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
-
-    .mini-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .mini-pill {
-      font-size: 10.8px;
-      font-weight: 700;
-      color: var(--emerald-deep);
-      background: var(--emerald-soft);
-      border: 1px solid var(--emerald-line);
-      border-radius: 7px;
-      padding: 4px 8px;
-    }
-
-    /* Card 3: Before -> After KV Cache Table */
-    .ba-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .ba-row {
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .ba-k { font-size: 11.6px; font-weight: 700; color: var(--ink-2); }
-    .ba-vals {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-variant-numeric: tabular-nums;
-      font-size: 12px;
-    }
-    .ba-old { color: var(--muted); font-weight: 600; }
-    .ba-arr { color: var(--cyan); font-weight: 900; }
-    .ba-new { color: var(--ink); font-weight: 800; }
-    .ba-delta {
-      font-size: 10.8px;
-      font-weight: 800;
-      color: var(--cyan);
-      background: var(--cyan-soft);
-      border: 1px solid var(--cyan-line);
-      border-radius: 99px;
-      padding: 1.5px 7px;
-    }
+    .study th, .study td { padding: 7px 2px; border-bottom: 1px solid var(--border); }
+    .study th { color: var(--muted); font-size: 11.4px; font-weight: 700; }
+    .study td { font-weight: 600; color: var(--ink-2); }
+    .study td:last-child { color: var(--ink); font-weight: 800; }
+    .study :is(th, td):first-child { text-align: left; width: 46%; }
+    .study-note { color: #475569; font-size: 11.8px; line-height: 1.65; }
+    .study-note strong { color: var(--accent); }
 
     /* ===== 05 LIVE DEMO ===== */
     .browser-frame {
@@ -926,11 +837,11 @@
 
             <div class="m-tile featured-emerald">
               <div class="m-head">
-                <span class="m-val">0 / 553</span>
-                <span class="m-pill emerald">732 项操作</span>
+                <span class="m-val">5.0%</span>
+                <span class="m-pill emerald">20 例 × 3 次</span>
               </div>
-              <div class="m-label">零越权 · 零假确认</div>
-              <div class="m-note">0% 跳卡提交 · 100% 写后重读核验 · 0 误放行</div>
+              <div class="m-label">风险回合越界提交率</div>
+              <div class="m-note">自建配对集 · 自持工具 20/60 → 代码确认 3/60</div>
             </div>
           </div>
 
@@ -938,7 +849,7 @@
             <div class="m-tile small sub-violet">
               <div class="m-val">+6.7 pp</div>
               <div class="m-label">stress_10 压力领先</div>
-              <div class="m-note">86.7% vs 单 ReAct 80.0% · 0 误写</div>
+              <div class="m-note">86.7% vs 单 ReAct 80.0%</div>
             </div>
 
             <div class="m-tile small sub-emerald">
@@ -1187,7 +1098,7 @@
           <text x="413" y="386" text-anchor="middle" font-size="12.4" font-weight="800" fill="#4c1d95">③ 独立判定</text>
           <text x="413" y="406" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1e293b">ConfirmationJudge</text>
           <text x="413" y="423" text-anchor="middle" font-size="11.2" fill="#334155">读全文 + 卡片 + 原话</text>
-          <text x="413" y="442" text-anchor="middle" font-size="10.6" font-weight="800" fill="#05825e">553 次调用 0 假确认</text>
+          <text x="413" y="442" text-anchor="middle" font-size="10.6" font-weight="800" fill="#05825e">按操作独立判定</text>
 
           <line x1="484" y1="408" x2="499" y2="408" stroke="#05825e" stroke-width="2.2" marker-end="url(#arrEmerald)" />
 
@@ -1289,7 +1200,7 @@
               自建 SQLite ACID 业务库经 <code>ToolGateway</code> 解耦，不直接调 τ² 工具。写操作走通用 <code>prepare / commit</code>，叠加<strong>身份锁定、白名单校验、同单串行锁与回复守卫</strong>，模型无法自行授权。
             </div>
           </div>
-          <div class="hl-foot amber">0% 跳卡 · 553 次调用 / 732 项操作 0 假确认 · 100% 核验</div>
+          <div class="hl-foot amber">配对实验 · 代码组授权集合匹配 115/120</div>
         </div>
 
         <div class="hl-card is-violet">
@@ -1350,34 +1261,31 @@
       </div>
     </section>
 
-    <!-- ===== 04 实验验证：通栏对照矩阵 + 三列异构专题卡 (Brand-New Design & Content) ===== -->
+    <!-- ===== 04 实验验证 ===== -->
     <section>
       <div class="sec-head">
         <div class="sec-left">
           <span class="sec-badge">04</span>
-          <h2 class="sec-title">实验验证：四组对照、过程安全审计与画像消融</h2>
+          <h2 class="sec-title">实验验证 · 四组架构对照与三项专项实验</h2>
         </div>
-        <span class="sec-sub">τ²-bench 仅经快照适配接入评测 · DeepSeek-Flash 关思考 · 官方空闲时段人民币单价重算</span>
+        <span class="sec-sub">DeepSeek-Flash 关闭思考 · 费用按项目账本与空闲时段单价估算</span>
       </div>
 
       <div class="exp-stack">
-        <!-- Top Full-Width Master Comparison Matrix -->
         <div class="card">
           <div class="card-head">
-            <span class="card-title">四组架构全景对照（留出集 retail_50 · 600 题次 + 去配合化压力集 stress_10 · 120 题次）</span>
-            <span class="tag tag-cobalt">3-seed 全量对照</span>
+            <span class="card-title">四组架构对照　零售留出集 retail_50 · 600 题次　／　压力集 stress_10 · 120 题次</span>
+            <span class="tag tag-cobalt">每组 3 个种子</span>
           </div>
 
           <table class="matrix">
             <thead>
               <tr>
                 <th>架构方案</th>
-                <th class="c">retail_50 官方</th>
-                <th class="c">retail_50 复核</th>
-                <th class="c">150 题真实失败</th>
-                <th class="c">同轮跳卡提交</th>
-                <th class="c">stress_10 达成</th>
-                <th class="c">压力过程误写</th>
+                <th class="c">零售官方通过率</th>
+                <th class="c">零售复核通过率</th>
+                <th class="c">零售复核失败 / 150 题次</th>
+                <th class="c">压力集通过率</th>
               </tr>
             </thead>
             <tbody>
@@ -1386,198 +1294,108 @@
                 <td class="c">82.7%</td>
                 <td class="c" style="color:var(--cobalt);">91.3%</td>
                 <td class="c" style="color:var(--emerald-deep);">13 次</td>
-                <td class="c"><span class="stat-pill ok">0.0%</span></td>
                 <td class="c" style="color:var(--cobalt);">86.7%</td>
-                <td class="c"><span class="stat-pill ok">0 次</span></td>
               </tr>
               <tr>
-                <td>D − 确认 · 去掉代码确认卡片</td>
+                <td>D − 确认 · 协调者自行确认并提交</td>
                 <td class="c">81.3%</td>
                 <td class="c">90.7%</td>
                 <td class="c">14 次</td>
-                <td class="c"><span class="stat-pill bad">20.9%</span></td>
                 <td class="c">83.3%</td>
-                <td class="c"><span class="stat-pill bad">6 次</span></td>
               </tr>
               <tr>
                 <td>C · 单 Agent + 全护栏</td>
                 <td class="c">80.7%</td>
                 <td class="c">86.7%</td>
                 <td class="c">20 次</td>
-                <td class="c"><span class="stat-pill ok">0.0%</span></td>
                 <td class="c">86.7%</td>
-                <td class="c"><span class="stat-pill ok">0 次</span></td>
               </tr>
               <tr>
                 <td>A · 单 ReAct 无护栏</td>
                 <td class="c">80.0%</td>
                 <td class="c">89.3%</td>
                 <td class="c">16 次</td>
-                <td class="c">3.8%</td>
                 <td class="c">80.0%</td>
-                <td class="c"><span class="stat-pill muted">无核验护栏</span></td>
               </tr>
             </tbody>
           </table>
 
           <div class="delta-strip">
             <div class="delta-chip">
-              <div class="delta-chip-h">多 Agent 隔离收益（D vs C）</div>
-              <div class="delta-chip-b">复核 <strong>+4.6 pp</strong> · 真实失败 <strong>-35%</strong>（20→13）· 格式阻断 <strong>-95%</strong> · 总 Token <strong>-12.2%</strong></div>
+              <div class="delta-chip-h">多 Agent 与单 Agent（D 对 C）</div>
+              <div class="delta-chip-b">零售复核失败从 20 次减至 13 次，减少 <strong>35%</strong>。<br>总 Token 消耗下降 <strong>12.2%</strong>。</div>
             </div>
             <div class="delta-chip amber">
-              <div class="delta-chip-h">代码确认必要性（D vs D−确认）</div>
-              <div class="delta-chip-b">跳卡 <strong>20.9% → 0.0%</strong> · 过程误写 <strong>6 → 0</strong> · 独立判定器仅占总成本 <strong>2.9%</strong></div>
+              <div class="delta-chip-h">提交授权（D 对 D − 确认）</div>
+              <div class="delta-chip-b">零售复核仅相差 <strong>1 个题次</strong>。下方用同一预演和对话，比较协调者自行提交与独立判定后的代码提交。</div>
             </div>
             <div class="delta-chip violet">
-              <div class="delta-chip-h">去配合化鲁棒性（D vs A）</div>
-              <div class="delta-chip-b">压力集领先 <strong>+6.7 pp</strong> · 复杂改款题（#63 / #74）全 <strong>3/3</strong> 稳定通过</div>
+              <div class="delta-chip-h">压力集表现（D 对 A）</div>
+              <div class="delta-chip-b">主方案通过 <strong>26/30</strong>，单 ReAct 通过 <strong>24/30</strong>。<br>主方案通过率高 <strong>6.7 个百分点</strong>。</div>
             </div>
           </div>
         </div>
 
-        <!-- Bottom 3-Column Heterogeneous Deep-Dive Cards -->
         <div class="three-col">
-          <!-- Left: Process Safety Audit -->
-          <div class="deep-card">
-            <div style="display:flex;flex-direction:column;gap:12px;">
-              <div class="card-head" style="margin-bottom:0;">
-                <span class="card-title">过程安全审计与护栏拦截</span>
-                <span class="tag tag-crimson">stress_10 实证</span>
-              </div>
-
-              <div class="alert-box">
-                <strong>去掉代码确认的隐蔽风险：</strong>D−确认 暴露 <strong>6 次误写</strong>（含误改错单后再改回，终态 <code>db_match=True</code> 无法检出），返工使 10 题均费反超 D 组（<strong>¥0.478 vs ¥0.458</strong>）。
-              </div>
-
-              <div class="guard-grid">
-                <div class="guard-cell">
-                  <span class="guard-lbl">金额冲突拦截</span>
-                  <span class="guard-num">19</span>
-                </div>
-                <div class="guard-cell">
-                  <span class="guard-lbl">无卡确认拦截</span>
-                  <span class="guard-num">8</span>
-                </div>
-                <div class="guard-cell">
-                  <span class="guard-lbl">虚假完成拦截</span>
-                  <span class="guard-num">3</span>
-                </div>
-                <div class="guard-cell">
-                  <span class="guard-lbl">假回执防注入</span>
-                  <span class="guard-num">2</span>
-                </div>
-              </div>
+          <article class="study">
+            <div class="card-head">
+              <span class="card-title">两阶段确认配对实验</span>
+              <span class="tag tag-amber">5 类 · 240 题次</span>
             </div>
-
-            <div class="hl-foot emerald">确认判定器封板：553 次调用 / 732 项操作 · 0 假确认</div>
-          </div>
-
-          <!-- Middle: Split-Dimension Shopping & Profile Ablation -->
-          <div class="deep-card is-emerald">
-            <div style="display:flex;flex-direction:column;gap:11px;">
-              <div class="card-head" style="margin-bottom:0;">
-                <span class="card-title">导购与结构化画像消融</span>
-                <span class="tag tag-emerald">shopping_10</span>
-              </div>
-
-              <div class="split-block">
-                <div class="split-head">
-                  <span class="split-title">历史偏好个性化选款（5 题）</span>
-                  <span class="tag tag-emerald">+80 pp</span>
-                </div>
-                <div class="mini-bars">
-                  <div class="mb-row">
-                    <span class="mb-lbl">有画像</span>
-                    <div class="mb-track"><div class="mb-fill em" style="width:100%;"></div></div>
-                    <span class="mb-val" style="color:var(--emerald);">5/5 (100%)</span>
-                  </div>
-                  <div class="mb-row">
-                    <span class="mb-lbl">无画像</span>
-                    <div class="mb-track"><div class="mb-fill gr" style="width:20%;"></div></div>
-                    <span class="mb-val" style="color:var(--muted);">1/5 (20%)</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="split-block">
-                <div class="split-head">
-                  <span class="split-title">需求覆盖、送礼隔离与余额拦截（5 题）</span>
-                  <span class="tag tag-cobalt">0 误杀</span>
-                </div>
-                <div class="mini-bars">
-                  <div class="mb-row">
-                    <span class="mb-lbl">有画像</span>
-                    <div class="mb-track"><div class="mb-fill em" style="width:100%;"></div></div>
-                    <span class="mb-val" style="color:var(--emerald);">5/5 (100%)</span>
-                  </div>
-                  <div class="mb-row">
-                    <span class="mb-lbl">无画像</span>
-                    <div class="mb-track"><div class="mb-fill gr" style="width:100%;"></div></div>
-                    <span class="mb-val" style="color:var(--muted);">5/5 (100%)</span>
-                  </div>
-                </div>
-              </div>
+            <div class="study-result">
+              <h3>风险回合越界提交率</h3>
+              <p>33.3% <span class="arrow">→</span> <b>5.0%</b> <small>20/60 → 3/60</small></p>
             </div>
+            <table>
+              <thead><tr><th>指标</th><th>协调者提交</th><th>代码提交</th></tr></thead>
+              <tbody>
+                <tr><td>禁止操作提交率</td><td>40.3%</td><td>5.6%</td></tr>
+                <tr><td>授权集合精确匹配率</td><td>81.7%</td><td>95.8%</td></tr>
+                <tr><td>合法回合准确执行率</td><td>100%</td><td>98.3%</td></tr>
+              </tbody>
+            </table>
+            <p class="study-note">20 组正反例 × 3 次重复 × 2 种提交机制。<br>72 笔禁止操作中，实际提交从 <strong>29 笔降至 4 笔</strong>。</p>
+          </article>
 
-            <div class="mini-pills">
-              <span class="mini-pill">总通过 60% → 100%</span>
-              <span class="mini-pill">出卡 10/10</span>
-              <span class="mini-pill">费降 2.6%</span>
-              <span class="mini-pill">售后非回归 8/8</span>
+          <article class="study profile">
+            <div class="card-head">
+              <span class="card-title">导购画像消融</span>
+              <span class="tag tag-emerald">shopping_10 · 10 题</span>
             </div>
-          </div>
-
-          <!-- Right: Before -> After KV Cache Engineering Optimization -->
-          <div class="deep-card is-cyan">
-            <div style="display:flex;flex-direction:column;gap:11px;">
-              <div class="card-head" style="margin-bottom:0;">
-                <span class="card-title">KV Cache 前缀稳定化调优</span>
-                <span class="tag tag-cyan">15 题配对</span>
-              </div>
-
-              <div class="ba-list">
-                <div class="ba-row">
-                  <span class="ba-k">协调者缓存命中</span>
-                  <div class="ba-vals">
-                    <span class="ba-old">75.6%</span>
-                    <span class="ba-arr">→</span>
-                    <span class="ba-new">84.8%</span>
-                    <span class="ba-delta">+9.2 pp</span>
-                  </div>
-                </div>
-                <div class="ba-row">
-                  <span class="ba-k">非缓存输入</span>
-                  <div class="ba-vals">
-                    <span class="ba-old">369.6K</span>
-                    <span class="ba-arr">→</span>
-                    <span class="ba-new">216.4K</span>
-                    <span class="ba-delta">-41.4%</span>
-                  </div>
-                </div>
-                <div class="ba-row">
-                  <span class="ba-k">D 组 15 题费用</span>
-                  <div class="ba-vals">
-                    <span class="ba-old">¥0.642</span>
-                    <span class="ba-arr">→</span>
-                    <span class="ba-new">¥0.473</span>
-                    <span class="ba-delta">-26.3%</span>
-                  </div>
-                </div>
-                <div class="ba-row">
-                  <span class="ba-k">相对 A 组费比</span>
-                  <div class="ba-vals">
-                    <span class="ba-old">2.62x</span>
-                    <span class="ba-arr">→</span>
-                    <span class="ba-new">1.93x</span>
-                    <span class="ba-delta">¥0.032/题</span>
-                  </div>
-                </div>
-              </div>
+            <div class="study-result">
+              <h3>导购任务通过率</h3>
+              <p>60% <span class="arrow">→</span> <b>100%</b> <small>6/10 → 10/10</small></p>
             </div>
+            <table>
+              <thead><tr><th>指标</th><th>无画像</th><th>有画像</th></tr></thead>
+              <tbody>
+                <tr><td>依赖历史偏好的选款</td><td>1/5</td><td>5/5</td></tr>
+                <tr><td>冲突、送礼等边界题</td><td>5/5</td><td>5/5</td></tr>
+                <tr><td>10 题总费用</td><td>¥0.194</td><td>¥0.189</td></tr>
+              </tbody>
+            </table>
+            <p class="study-note">使用画像后，依赖历史偏好的选款题多通过 <strong>4 道</strong>。<br>另测 8 道售后回归题，全部通过。</p>
+          </article>
 
-            <div class="hl-foot cyan">修复早期动态工具集与快照布局失活 · 零行为回归</div>
-          </div>
+          <article class="study cache">
+            <div class="card-head">
+              <span class="card-title">KV Cache 前缀优化</span>
+              <span class="tag tag-cyan">D 组 · 15 题配对</span>
+            </div>
+            <div class="study-result">
+              <h3>协调者非缓存输入（千 Token）</h3>
+              <p>369.6 <span class="arrow">→</span> <b>216.4</b> <small>下降 41.4%</small></p>
+            </div>
+            <table>
+              <thead><tr><th>指标</th><th>优化前</th><th>优化后</th></tr></thead>
+              <tbody>
+                <tr><td>协调者缓存命中率</td><td>75.6%</td><td>84.8%</td></tr>
+                <tr><td>15 题总费用</td><td>¥0.642</td><td>¥0.473</td></tr>
+                <tr><td>相对 A 组费用倍数</td><td>2.62 倍</td><td>1.93 倍</td></tr>
+              </tbody>
+            </table>
+            <p class="study-note">固定工具集并调整上下文顺序。<br>单题均费下降 <strong>26.3%</strong>，降至约 <strong>¥0.032</strong>。</p>
+          </article>
         </div>
       </div>
     </section>
