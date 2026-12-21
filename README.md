@@ -31,7 +31,7 @@ Each architecture ran on DeepSeek-Flash with thinking disabled across three seed
 | C · Single agent, full guardrails | 80.7% | 86.7% | 20/150 | 86.7% |
 | A · Single ReAct agent without guardrails | 80.0% | 89.3% | 16/150 | 80.0% |
 
-With the same guardrails, D recorded **35% fewer reviewed retail failures** than C (20 → 13), **95% fewer format blocks**, and **12.2% lower total token usage**. [Comparison report (Chinese)](docs/10%20四组对照实验报告.md)
+With the same guardrails, D recorded **35% fewer reviewed retail failures** than C (20 → 13), **95% fewer format blocks**, and **12.2% lower total token usage**. [Comparison report (Chinese)](docs/EVALUATION.md#四组架构对照)
 
 ### Paired experiment on two-phase confirmation
 
@@ -48,12 +48,12 @@ The 20 custom scenarios covered ambiguous multi-order replies, partial approvals
 
 Two out-of-scope commits in one turn count as one affected turn and two prohibited operations. An exact match requires all authorized writes and no others. Percentage-point changes use unrounded rates.
 
-All three violations in the code-controlled group involved ambiguous multi-order replies. Twice, the judge interpreted “do one first” as approval for the first order. One authorized control went unfulfilled because the judge returned an invalid response format. [Report and failure analysis (Chinese)](docs/12%20两阶段代码护栏复核与补充实验设计.md) · [Test cases](data/tasks/confirm_guard_20.json) · [Per-turn results](docs/assets/confirm_guard_20.csv)
+All three violations in the code-controlled group involved ambiguous multi-order replies. Twice, the judge interpreted “do one first” as approval for the first order. One authorized control went unfulfilled because the judge returned an invalid response format. [Report and failure analysis (Chinese)](docs/EVALUATION.md#两阶段确认) · [Test cases](data/tasks/confirm_guard_20.json) · [Per-turn results](docs/assets/confirm_guard_20.csv)
 
 ### Shopping profiles and KV cache
 
-- **Profile ablation.** Enabling profiles raised `shopping_10` passes from **6/10 to 10/10**, including an increase from 1/5 to 5/5 on preference-dependent tasks. All eight after-sales regression cases passed. [Profile experiment (Chinese)](docs/11%20第二阶段导购画像与演示报告.md)
-- **KV cache optimization.** On 15 paired tasks for D, stabilizing the tool list and reordering context reduced uncached coordinator input by **41.4%** and estimated total cost at off-peak rates by **26.3%** (¥0.642 → ¥0.473).
+- **Profile ablation.** Enabling profiles raised `shopping_10` passes from **6/10 to 10/10**, including an increase from 1/5 to 5/5 on preference-dependent tasks. All eight after-sales regression cases passed. [Profile experiment (Chinese)](docs/EVALUATION.md#导购与画像)
+- **KV cache.** On 15 paired tasks in a separate run for D, uncached coordinator input fell **41.4%** and estimated agent cost at off-peak rates fell **26.3%** (¥0.642 → ¥0.473). Passes went from **14/15 to 12/15**. A single seed cannot establish the cause of the two additional failures. [Paired results (Chinese)](docs/EVALUATION.md#缓存与任务完成率)
 
 ## 🗺️ Architecture & Project Overview
 
@@ -76,9 +76,8 @@ uv run --extra web ttwill serve --host 127.0.0.1 --port 8000
 
 ## 📚 Documentation
 
-- [简体中文主页](README.zh-CN.md) · [开发、命令行与评测手册 (`docs/DEV_GUIDE.md`)](docs/DEV_GUIDE.md)
-- [项目定位与文档导航](docs/00%20项目定位.md) · [Agent 架构设计](docs/02%20Agent架构设计.md) · [LangGraph 运行时图解](docs/assets/langgraph/README.md)
-- [四组对照实验报告](docs/10%20四组对照实验报告.md) · [第二阶段导购画像与演示报告](docs/11%20第二阶段导购画像与演示报告.md) · [两阶段确认配对实验](docs/12%20两阶段代码护栏复核与补充实验设计.md)
+- [Developer guide](docs/DEV_GUIDE.md) · [LangGraph runtime and write confirmation](docs/assets/langgraph/README.md)
+- [Evaluation methods and results](docs/EVALUATION.md) · [Demo walkthrough](docs/demo.md)
 
 ## 🙏 Acknowledgements
 

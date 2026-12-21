@@ -13,3 +13,8 @@ build/
 .coverage
 htmlcov/
 docs/assets/compare/
+
+# 仅在本地维护的设计稿、实验记录和面试笔记
+/docs/0[0-9] *.md
+/docs/1[0-2] *.md
+/docs/interview_prep/
