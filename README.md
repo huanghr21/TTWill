@@ -53,7 +53,7 @@ All three violations in the code-controlled group involved ambiguous multi-order
 ### Shopping profiles and KV cache
 
 - **Profile ablation.** Enabling profiles raised `shopping_10` passes from **6/10 to 10/10**, including an increase from 1/5 to 5/5 on preference-dependent tasks. All eight after-sales regression cases passed. [Profile experiment (Chinese)](docs/EVALUATION.md#导购与画像)
-- **KV cache.** On 15 paired tasks in a separate run for D, uncached coordinator input fell **41.4%** and estimated agent cost at off-peak rates fell **26.3%** (¥0.642 → ¥0.473). Passes went from **14/15 to 12/15**. A single seed cannot establish the cause of the two additional failures. [Paired results (Chinese)](docs/EVALUATION.md#缓存与任务完成率)
+- **KV cache.** On 15 paired tasks in a separate run for D, uncached coordinator input fell **41.4%** and estimated agent cost at off-peak rates fell **26.3%** (¥0.642 → ¥0.473). Passes went from **14/15 to 12/15**. Review of the two additional failures found no clear evidence that the cache changes caused a regression. A single seed cannot rule one out. [Paired results (Chinese)](docs/EVALUATION.md#缓存与任务完成率)
 
 ## 🗺️ Architecture & Project Overview
 
