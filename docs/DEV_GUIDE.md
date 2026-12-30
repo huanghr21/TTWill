@@ -115,7 +115,7 @@ uv run --extra bench ttwill rejudge-batch --batch-dir runs/dev-quick-001 --check
 uv run --extra bench ttwill rejudge-batch --batch-dir runs/dev-quick-001 --tiers pro flash_thinking
 ```
 
-前两条命令按已有记录计算费用或生成复核清单。第三条会调用模型重判失败的自然语言断言。判分依据实际业务库终态和适用的自然语言断言，复核结果与原始分开报告。费用按 `config.toml` 的静态价格和 `usage.jsonl` 估算，分别列出 Agent、模拟用户与判分用量。缺失用量或价格时费用可能未知。
+前两条命令按已有记录计算费用或生成复核清单。第三条会调用模型重判失败的自然语言断言。原判检查结束状态、业务库终态和适用的自然语言断言。升级重判仅作佐证。[业务处置正确率](EVALUATION.md#四组架构对照)按[逐题计分表](assets/retail_50_review.csv)独立汇总，按组别对 `business_correct` 取平均值即可复算。费用按 `config.toml` 的静态价格和 `usage.jsonl` 估算，分别列出 Agent、模拟用户与判分用量。缺失用量或价格时费用可能未知。
 
 ### 确认边界和导购画像
 

@@ -828,11 +828,11 @@
           <div class="bento-top">
             <div class="m-tile featured-cobalt">
               <div class="m-head">
-                <span class="m-val">91.3%</span>
-                <span class="m-pill cobalt">600 题次领先</span>
+                <span class="m-val">92.0%</span>
+                <span class="m-pill cobalt">138 / 150</span>
               </div>
-              <div class="m-label">retail_50 统一复核</div>
-              <div class="m-note">官方 pass@1 82.7% · 同护栏较单 Agent +4.6 pp</div>
+              <div class="m-label">零售业务处置正确率</div>
+              <div class="m-note">官方通过率 82.7% · 业务复核较 C 高 5.3 个百分点</div>
             </div>
 
             <div class="m-tile featured-emerald">
@@ -1186,7 +1186,7 @@
               用显式任务清单（支持多诉求、条件依赖与中途改口）替代单意图分派。预设能力注册表、空白上下文按单并发派工，<strong><code>actions / facts / done</code> 由代码从网关回填</strong>，防止转述改错事实。
             </div>
           </div>
-          <div class="hl-foot">较单 Agent C 组：复核 +4.6 pp · 失败 -35% · 阻断 -95%</div>
+          <div class="hl-foot">较 C 组复核 +5.3 pp · 未通过 −40% · 格式阻断 −95%</div>
         </div>
 
         <div class="hl-card is-amber">
@@ -1283,8 +1283,8 @@
               <tr>
                 <th>架构方案</th>
                 <th class="c">零售官方通过率</th>
-                <th class="c">零售复核通过率</th>
-                <th class="c">零售复核失败 / 150 题次</th>
+                <th class="c">业务处置正确率</th>
+                <th class="c">复核未通过 / 150 题次</th>
                 <th class="c">压力集通过率</th>
               </tr>
             </thead>
@@ -1292,15 +1292,15 @@
               <tr class="best">
                 <td>D · 多 Agent + 全护栏（主方案）</td>
                 <td class="c">82.7%</td>
-                <td class="c" style="color:var(--cobalt);">91.3%</td>
-                <td class="c" style="color:var(--emerald-deep);">13 次</td>
+                <td class="c" style="color:var(--cobalt);">92.0%</td>
+                <td class="c" style="color:var(--emerald-deep);">12 次</td>
                 <td class="c" style="color:var(--cobalt);">86.7%</td>
               </tr>
               <tr>
                 <td>D − 确认 · 协调者自行确认并提交</td>
                 <td class="c">81.3%</td>
-                <td class="c">90.7%</td>
-                <td class="c">14 次</td>
+                <td class="c">92.0%</td>
+                <td class="c">12 次</td>
                 <td class="c">83.3%</td>
               </tr>
               <tr>
@@ -1313,8 +1313,8 @@
               <tr>
                 <td>A · 单 ReAct 无护栏</td>
                 <td class="c">80.0%</td>
-                <td class="c">89.3%</td>
-                <td class="c">16 次</td>
+                <td class="c">88.0%</td>
+                <td class="c">18 次</td>
                 <td class="c">80.0%</td>
               </tr>
             </tbody>
@@ -1323,11 +1323,11 @@
           <div class="delta-strip">
             <div class="delta-chip">
               <div class="delta-chip-h">多 Agent 与单 Agent（D 对 C）</div>
-              <div class="delta-chip-b">零售复核失败从 20 次减至 13 次，减少 <strong>35%</strong>。<br>总 Token 消耗下降 <strong>12.2%</strong>。</div>
+              <div class="delta-chip-b">业务复核未通过数从 20 降至 12，减少 <strong>40%</strong>。<br>总 Token 消耗下降 <strong>12.2%</strong>。</div>
             </div>
             <div class="delta-chip amber">
               <div class="delta-chip-h">提交授权（D 对 D − 确认）</div>
-              <div class="delta-chip-b">零售复核仅相差 <strong>1 个题次</strong>。下方用同一预演和对话，比较协调者自行提交与独立判定后的代码提交。</div>
+              <div class="delta-chip-b">两组业务处置正确率均为 <strong>92.0%（138/150）</strong>。下方用相同预演和对话检验授权范围。</div>
             </div>
             <div class="delta-chip violet">
               <div class="delta-chip-h">压力集表现（D 对 A）</div>
@@ -1448,7 +1448,7 @@
     <!-- ===== FOOTER ===== -->
     <footer class="footer">
       <div>
-        <strong>评测口径：</strong>对照实验均在真实 DeepSeek-Flash（关思考）下完成，成本按官方空闲时段人民币单价基于统一账本重算；系统按自建业务后端独立设计，τ²-bench 仅以自建 SQLite 快照替换预测侧进行评测并双口径报告原始分与复核分。
+        <strong>评测口径</strong>　零售留出集每组 50 题 × 3 轮。业务复核沿用 487 次官方通过，仅查 113 次失败。正确处理余额不足计分，模拟提前结束与文本存疑不计分。压力集另计。
       </div>
       <div class="footer-right">
         TTWill · MIT License<br />

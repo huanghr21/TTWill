@@ -20,22 +20,34 @@ TTWill is a buyer-side, multi-category e-commerce customer service multi-agent s
 
 ## 📊 Key Results
 
+### Main configuration (D) across repeated runs
+
+We ran each Chinese retail task from τ²-bench 2.0 once per seed across three seeds. The full set includes the 50 held-out tasks and 64 tasks used during development.
+
+| Evaluation set | Scoring | `pass^1` Single run | `pass^2` Both in a random pair | `pass^3` All three | `pass@3` At least one |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Holdout `retail_50` | Original | **82.7%** (124/150) | 74.0% | **68.0%** (34/50) | 94.0% (47/50) |
+| Holdout `retail_50` | Business review | 92.0% (138/150) | 85.3% | 80.0% (40/50) | 100% (50/50) |
+| Full `retail_114` | Original | **83.0%** (284/342) | 74.0% | **66.7%** (76/114) | 93.9% (107/114) |
+
+The [business review](docs/EVALUATION.md#四组架构对照) examined only the 113 failed holdout trials and carried forward the other 487 passes. Correct handling of an infeasible request, such as insufficient funds, earned credit. Premature stops and unresolved answers earned none. The full set includes development tasks, so we report only its original scores. [All 600 trials](docs/assets/retail_50_review.csv)
+
 ### Four-architecture comparison
 
 Each architecture ran on DeepSeek-Flash with thinking disabled across three seeds on the `retail_50` holdout and the custom `stress_10` set, for 600 retail trials and 120 stress trials in total.
 
-| Architecture | Retail official | Retail reviewed | Reviewed retail failures | Stress pass rate |
+| Architecture | Retail official | Correct handling | Unsuccessful after review | Stress pass rate |
 | --- | ---: | ---: | ---: | ---: |
-| **D · Multi-agent, full guardrails (main)** | **82.7%** | **91.3%** | **13/150** | **86.7%** |
-| D − Confirm · Coordinator decides and commits | 81.3% | 90.7% | 14/150 | 83.3% |
+| **D · Multi-agent, full guardrails (main)** | **82.7%** | **92.0%** | **12/150** | **86.7%** |
+| D − Confirm · Coordinator decides and commits | 81.3% | 92.0% | 12/150 | 83.3% |
 | C · Single agent, full guardrails | 80.7% | 86.7% | 20/150 | 86.7% |
-| A · Single ReAct agent without guardrails | 80.0% | 89.3% | 16/150 | 80.0% |
+| A · Single ReAct agent without guardrails | 80.0% | 88.0% | 18/150 | 80.0% |
 
-With the same guardrails, D recorded **35% fewer reviewed retail failures** than C (20 → 13), **95% fewer format blocks**, and **12.2% lower total token usage**. [Comparison report (Chinese)](docs/EVALUATION.md#四组架构对照)
+With the same guardrails, D’s correct handling rate was **5.3 percentage points** higher than C’s. Unsuccessful trials fell from 20 to 12 (**40% fewer**), format blocks fell by **95%**, and token usage fell by **12.2%** on average across seeds. [Comparison report (Chinese)](docs/EVALUATION.md#四组架构对照)
 
 ### Paired experiment on two-phase confirmation
 
-D and D − Confirm differed by just one reviewed retail pass. To measure authorization directly, we gave both mechanisms the same prepared operations, visible conversation, and user reply. After each turn, we checked every SQLite commit against the set of operations labeled as authorized in advance.
+D and D − Confirm each handled 138 of 150 retail trials correctly (92.0%). To measure authorization directly, we gave both mechanisms the same prepared operations, visible conversation, and user reply. After each turn, we checked every SQLite commit against the set of operations labeled as authorized in advance.
 
 The 20 custom scenarios covered ambiguous multi-order replies, partial approvals, changed parameters, conditional consent, and missing or ambiguous previews. Each scenario paired a risk input with an authorized control. Three repetitions per input across two mechanisms yielded **240 trials**.
 
